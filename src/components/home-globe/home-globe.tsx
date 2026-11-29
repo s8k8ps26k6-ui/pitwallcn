@@ -131,7 +131,13 @@ export function GlobeHomepage({viewport}: {viewport?: {width:number; height:numb
       {now && webgl === 'supported' && <GlobeBoundary fallback={fallback}><AtlasGlobe races={races} hoveredTargetId={hoveredId} hoveredRace={races.find(r=>r.id===hoveredId) ?? null} selectedRace={selectedId ? race : null} currentRace={automatic.race} autoFocusRace={automatic.race} autoFocusVersion={focusVersion} viewMode={mode} navigationVersion={navigation} reducedMotion={reduced} compact={compact} active={visible && !contextLost && !(compact && stop === 'expanded')} renderSettings={ATLAS_RENDER_DEFAULTS} onHoverTarget={setHoveredId} onSelectTarget={select} onSceneReady={onReady} diagnostics={measure} fitGlobe performanceMode /></GlobeBoundary>}
     </div>
     <header className={styles.header} inert={compact && stop==='expanded'}>
-      <Link href="/home-next" className={styles.brand}>LAPMETRY</Link>
+      <Link href="/home-next" className={styles.brand} aria-label="LAPMETRY 首页">
+        <svg viewBox="0 0 48 32" aria-hidden="true" className={styles.brandMark}>
+          <path d="M5 24 18 8c3-4 9-4 11-1s1 6-2 9l-5 5c-2 2-1 4 2 4h16" />
+          <path d="M12 26 25 10m7 6 4-5c2-3 5-4 8-4" />
+        </svg>
+        <em>Lapmetry</em>
+      </Link>
       <h1>赛事地球仪 <span>FORMULA 1 · 2026</span></h1>
       <nav className={styles.primaryNav} aria-label="首页主导航"><Link href="/schedule">赛历</Link><Link href="/live">Live</Link><Link href="/results">比赛结果</Link></nav>
       <button ref={menuButtonRef} className={styles.menuButton} aria-expanded={menuOpen} aria-controls="home-navigation" onClick={()=>setMenuOpen(v=>!v)}>站点索引 <span aria-hidden="true">{menuOpen ? '−' : '≡'}</span></button>
@@ -158,6 +164,9 @@ export function GlobeHomepage({viewport}: {viewport?: {width:number; height:numb
         <div className={styles.titleRow}>
           <div><h2>{now ? race.city : '赛事总览'}</h2><p>{now ? race.name : 'Formula 1'}</p></div>
           <button data-sheet-handle className={styles.expand} aria-label={stop==='expanded' ? '收起面板' : '展开面板'} aria-expanded={stop==='expanded'} aria-controls="home-race-week-content" onClick={toggle}>
+            {circuit?.outline && <svg className={styles.trackSeal} viewBox="-7 -7 114 114" aria-hidden="true">
+              <polyline points={circuit.outline.map(([x,y])=>`${x*100},${(1-y)*100}`).join(' ')} />
+            </svg>}
             <span className={styles.chevron} aria-hidden="true" />
           </button>
         </div>
