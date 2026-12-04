@@ -4,7 +4,7 @@ import { Component, useCallback, useEffect, useMemo, useRef, useState, type Reac
 import Link from 'next/link';
 import { AtlasGlobe, EUROPE_ENTRY_ID, type AtlasViewMode } from '../atlas-v2/atlas-globe';
 import { getSeason2026, getSeasonRaceSelection2026 } from '@/lib/atlas/season-2026';
-import { getSeasonCalendarEntries2026 } from '@/lib/atlas/events-2026';
+import { getLocalCalendarEntry, getSeasonCalendarEntries2026 } from '@/lib/atlas/events-2026';
 import { getCircuitForRace } from '@/lib/atlas/circuit-registry';
 import { ATLAS_RENDER_DEFAULTS } from '@/lib/atlas/render-settings';
 import { getSessionLabel } from '@/lib/atlas/race-detail';
@@ -42,7 +42,7 @@ export function GlobeHomepage({viewport}: {viewport?: {width:number; height:numb
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const { sheetRef, zoneRef, bodyRef, peekRef, stop, settle, toggle } = useRaceSheet(compact);
+  const { sheetRef, zoneRef, bodyRef, peekRef, stop, settle, toggle } = useRaceSheet(compact, 'spring');
   useAtlasViewport(viewportRef);
   useEffect(() => {
     if (stop !== 'expanded') return;
@@ -107,11 +107,15 @@ export function GlobeHomepage({viewport}: {viewport?: {width:number; height:numb
   const race = races.find(r => r.id === selectedId) ?? automatic.race;
   const entry = getSeasonCalendarEntries2026(races).find(e => e.eventId === race.eventId)!;
   const circuit = getCircuitForRace(race, races);
-  const hasConfirmedTimes = entry.sessions.some(s => s.isTimeConfirmed && Number.isFinite(Date.parse(s.startTime)));
+  const local = getLocalCalendarEntry(race);
+  const title = local?.raceName ?? race.name;
   const sessionSummary = getHomepageSessionSummary(entry.sessions, clock.getTime());
   const nextSession = sessionSummary.next?.session;
   const displayZone = beijingTime ? 'Asia/Shanghai' : circuit?.timeZone ?? 'UTC';
   const phase = selectedId ? race.status === 'completed' ? '历史赛事' : '赛站档案' : automatic.phase === 'current' ? '当前比赛周' : automatic.phase === 'next' ? '下一站' : '休赛期 · 最近一站';
+  const dates = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+    .formatRange(new Date(race.startDate), new Date(race.endDate));
+  const outline = circuit?.outline?.map(([x, y]) => `${x * 100},${(1 - y) * 100}`).join(' ');
   const onReady = useCallback(() => setReady(true), []);
   const select = useCallback((id: string) => {
     if (id === EUROPE_ENTRY_ID) { setMode('europe-focus'); setNavigation(v=>v+1); return; }
@@ -132,19 +136,15 @@ export function GlobeHomepage({viewport}: {viewport?: {width:number; height:numb
     </div>
     <header className={styles.header} inert={compact && stop==='expanded'}>
       <Link href="/home-next" className={styles.brand} aria-label="LAPMETRY 首页">
-        <svg viewBox="0 0 48 32" aria-hidden="true" className={styles.brandMark}>
-          <path d="M5 24 18 8c3-4 9-4 11-1s1 6-2 9l-5 5c-2 2-1 4 2 4h16" />
-          <path d="M12 26 25 10m7 6 4-5c2-3 5-4 8-4" />
-        </svg>
-        <em>Lapmetry</em>
+        <span>LAPMETRY</span>
       </Link>
-      <h1>赛事地球仪 <span>FORMULA 1 · 2026</span></h1>
+      <h1>赛事地球仪 <span>F1 / 2026</span></h1>
       <nav className={styles.primaryNav} aria-label="首页主导航"><Link href="/schedule">赛历</Link><Link href="/live">Live</Link><Link href="/results">比赛结果</Link></nav>
-      <button ref={menuButtonRef} className={styles.menuButton} aria-expanded={menuOpen} aria-controls="home-navigation" onClick={()=>setMenuOpen(v=>!v)}>站点索引 <span aria-hidden="true">{menuOpen ? '−' : '≡'}</span></button>
+      <button ref={menuButtonRef} className={styles.menuButton} aria-expanded={menuOpen} aria-controls="home-navigation" aria-label="站点索引" onClick={()=>setMenuOpen(v=>!v)}>站点索引 <span aria-hidden="true">{menuOpen ? '−' : '+'}</span></button>
     </header>
     {menuOpen && <nav id="home-navigation" className={styles.menu} data-sheet-scroll aria-label="全部功能" onKeyDown={event=>{if(event.key==='Escape'){setMenuOpen(false);menuButtonRef.current?.focus({preventScroll:true});}}}>
       <div className={styles.menuLinks}><Link href="/schedule">赛历</Link><Link href="/live">Live</Link><Link href="/results">比赛结果</Link><Link href="/race-control">赛会控制</Link><Link href="/lap-analysis">圈速分析</Link><Link href="/standings">积分榜</Link><Link href="/weather">天气</Link><Link href="/atlas-v2">Atlas</Link><Link href="/">旧版首页</Link></div>
-      <label>直接选择赛事<select aria-label="导航选择赛事" value={race.id} onChange={event=>{select(event.target.value);menuButtonRef.current?.focus({preventScroll:true});}}>{races.map(r=><option key={r.id} value={r.id}>{String(r.round).padStart(2,'0')} · {r.name}</option>)}</select></label>
+      <label>直接选择赛事<select aria-label="导航选择赛事" value={race.id} onChange={event=>{select(event.target.value);menuButtonRef.current?.focus({preventScroll:true});}}>{races.map(r=><option key={r.id} value={r.id}>{String(r.round).padStart(2,'0')} · {getLocalCalendarEntry(r)?.raceName ?? r.name}</option>)}</select></label>
     </nav>}
     <div className={styles.controls} inert={compact && stop==='expanded'}>
       {webgl === 'supported' && <div className={styles.viewRail} role="group" aria-label="地球视角">
@@ -153,44 +153,55 @@ export function GlobeHomepage({viewport}: {viewport?: {width:number; height:numb
       </div>}
       {selectedId && <button className={styles.returnRace} onClick={openCurrent}>当前比赛周</button>}
     </div>
-    <button className={styles.panelToggle} aria-controls="home-race-panel" aria-expanded={panelOpen} onClick={()=>setPanelOpen(v=>!v)}>{panelOpen?'收起赛事面板 →':'← 打开赛事面板'}</button>
+    <button className={styles.panelToggle} aria-controls="home-race-panel" aria-expanded={panelOpen} onClick={()=>setPanelOpen(v=>!v)}>{panelOpen?'收起赛事面板':'打开赛事面板'}</button>
     {((webgl !== 'blocked' && !ready) || contextLost) && <div className={styles.loading} role="status">{contextLost ? '图形上下文中断 · 等待恢复' : '正在准备地球影像'}</div>}
     <aside id="home-race-panel" ref={sheetRef} inert={!compact && !panelOpen} className={styles.sheet} data-testid="race-sheet" data-stop={stop} aria-label="比赛周控制面板">
-      <span ref={peekRef} className={styles.peekMeasure} aria-hidden="true" />
       <div ref={zoneRef} className={styles.gestureZone} data-testid="sheet-gesture-zone">
-      <button data-sheet-handle className={styles.handle} aria-label="拖动或切换比赛周面板" aria-controls="home-race-week-content" aria-expanded={stop==='expanded'} onClick={toggle} onKeyDown={event=>{if(event.key==='ArrowUp'){event.preventDefault();settle('expanded');} if(event.key==='ArrowDown' || event.key==='Escape'){event.preventDefault();settle('collapsed');}}}><span/></button>
-      <div className={styles.summary}>
-        <div className={styles.eyebrow} aria-live="polite"><span>{now ? phase : '读取赛历'}</span><span>RD / {now ? String(race.round).padStart(2,'0') : '—'}</span></div>
-        <div className={styles.titleRow}>
-          <div><h2>{now ? race.city : '赛事总览'}</h2><p>{now ? race.name : 'Formula 1'}</p></div>
-          <button data-sheet-handle className={styles.expand} aria-label={stop==='expanded' ? '收起面板' : '展开面板'} aria-expanded={stop==='expanded'} aria-controls="home-race-week-content" onClick={toggle}>
-            {circuit?.outline && <svg className={styles.trackSeal} viewBox="-7 -7 114 114" aria-hidden="true">
-              <polyline points={circuit.outline.map(([x,y])=>`${x*100},${(1-y)*100}`).join(' ')} />
-            </svg>}
-            <span className={styles.chevron} aria-hidden="true" />
-          </button>
+        <span ref={peekRef} className={styles.peekMeasure} aria-hidden="true" />
+        <div className={styles.edition}><span>{now ? phase : '读取赛历'}</span><span>ROUND {now ? String(race.round).padStart(2, '0') : '—'}</span></div>
+        <div className={styles.raceTitle}>
+          <h2>{now ? title : '赛事总览'}</h2>
+          {now && outline && <svg viewBox="-5 -5 110 110" aria-hidden="true"><polyline points={outline}/></svg>}
         </div>
-        <p className={styles.sessionHint}>{nextSession ? `下一节 · ${getSessionLabel(nextSession, entry.sessions.indexOf(nextSession), race.isSprint)} · ${formatTime(nextSession.startTime,displayZone)}` : !hasConfirmedTimes ? 'Session 时间待确认 · 暂无实时状态' : '计划时间已过 · 实际状态未接入'}</p>
-
-      </div>
+        <p className={styles.venue}>{now && <><span lang="en">{race.city}</span><span>{dates}</span></>}</p>
+        {now && nextSession && <p className={styles.upNext}>下一节 · {nextSession.name}　{formatTime(nextSession.startTime, displayZone)}（{beijingTime ? '北京时间' : displayZone}）</p>}
+        <button data-sheet-handle className={styles.expand}
+          aria-expanded={stop === 'expanded'} aria-controls="home-race-week-content" onClick={toggle}
+          onKeyDown={event => {
+            if (event.key === 'ArrowUp') { event.preventDefault(); settle('expanded'); }
+            if (event.key === 'ArrowDown' || event.key === 'Escape') { event.preventDefault(); settle('collapsed'); }
+          }}>
+          {stop === 'expanded' ? '返回地球' : '周末赛程'}<span className={styles.chevron} aria-hidden="true"/>
+        </button>
       </div>
       <div ref={bodyRef} id="home-race-week-content" data-sheet-scroll className={styles.sheetBody} inert={compact && stop==='collapsed'}>
-        <div className={styles.sectionHeading}><h3>Session 时间线</h3><button className={styles.timeZone} aria-label="使用北京时间" aria-pressed={beijingTime} onClick={()=>setBeijingTime(v=>!v)}>{beijingTime?'北京时间 ⇄':'赛道当地 ⇄'}</button></div>
-        <p className={styles.note}>当前 Session 状态：未接入实时数据{hasConfirmedTimes ? ` · 仅显示计划时间` : ' · 时间待确认'}</p>
-        <ol className={styles.timeline}>{entry.sessions.map((session,index)=>{
-          const state = sessionScheduleState(session,clock.getTime());
-          return <li key={session.name} data-status={state}><span className={styles.sequence}>{String(index+1).padStart(2,'0')}</span><div><strong>{getSessionLabel(session, index, race.isSprint)}</strong><span>{state==='unconfirmed'?'时间待确认':state==='elapsed'?'计划时间已过':'即将开始'}</span></div><time dateTime={state==='unconfirmed'?undefined:session.startTime}>{state==='unconfirmed'?'待公布':formatTime(session.startTime,displayZone)}</time></li>;
+        <div className={styles.sectionHeading}>
+          <h3>周末赛程</h3>
+          {sessionSummary.confirmedCount === 0 && entry.sessions.length > 0 && <span className={styles.timeStatus}>开赛时间待公布</span>}
+          {sessionSummary.confirmedCount > 0 && <button className={styles.timeZone} aria-label="使用北京时间" aria-pressed={beijingTime} onClick={()=>setBeijingTime(v=>!v)}>{beijingTime ? '北京时间' : displayZone === 'UTC' ? 'UTC' : '赛道当地'} ⇄</button>}
+        </div>
+        <ol className={styles.timeline}>{entry.sessions.map((session, index) => {
+          const state = sessionScheduleState(session, clock.getTime());
+          const next = nextSession === session;
+          return <li key={session.name} data-next={next}>
+            <strong>{session.name}</strong>
+            {state === 'unconfirmed' ? <span>{sessionSummary.confirmedCount ? '待公布' : getSessionLabel(session, index, race.isSprint)}</span> : <time dateTime={session.startTime}>{formatTime(session.startTime, displayZone)}</time>}
+          </li>;
         })}</ol>
-        {!entry.sessions.length && <p className={styles.note}>本站 Session 时间尚未接通。</p>}
-        <Link className={styles.raceLink} href={`/races/2026/${race.eventId}` as Route}>打开赛事详情 <span>↗</span></Link>
-        <div className={styles.sectionHeading}><h3>赛道资料</h3><span>{race.isSprint?'SPRINT WEEKEND':'GRAND PRIX'}</span></div>
-        <div className={styles.circuit}>{circuit?.outline && <svg viewBox="0 0 100 100" aria-label={race.circuitName} role="img"><polyline points={circuit.outline.map(([x,y])=>`${x*100},${(1-y)*100}`).join(' ')}/></svg>}<div><p>{race.circuitName}</p><dl><div><dt>长度</dt><dd>{circuit?.lengthKm ?? '—'} <small>KM</small></dd></div><div><dt>正赛</dt><dd>{circuit?.laps ?? '—'} <small>LAPS</small></dd></div></dl></div></div>
-        <div className={styles.sectionHeading}><h3>赛事动态</h3><span>数据可用性</span></div><p className={styles.note}>天气、实时圈数与赛会消息尚未接入本原型。此处仅展示仓库赛历，不推断实时状态。</p>
-        <label className={styles.selectLabel}>选择赛事<select aria-label="选择赛事" value={race.id} onChange={event=>select(event.target.value)}>{races.map(r=><option key={r.id} value={r.id}>{String(r.round).padStart(2,'0')} · {r.name}</option>)}</select></label>
-        <nav className={styles.dataLinks} aria-label="赛事数据入口"><Link href={`/races/2026/${race.eventId}` as Route}>赛站档案 ↗</Link><Link href="/live">Live ↗</Link><Link href="/results">比赛结果 ↗</Link></nav>
-        <p className={styles.source}>来源：本地 2026 赛历 / 赛道注册表<br/>{race.startDate} — {race.endDate} · {circuit?.timeZone}<br/>时间选择沿用既有 UTC 比赛周边界；赛历未在线核验。</p>
+        {!entry.sessions.length && <p className={styles.note}>本站赛程待公布。</p>}
+        {sessionSummary.confirmedCount > 0 && <p className={styles.note}>所列为计划开赛时间。本站暂无实时比赛状态。</p>}
+        <Link className={styles.raceLink} href={`/races/2026/${race.eventId}` as Route}>打开赛事详情 <span aria-hidden="true">↗</span></Link>
+        <div className={styles.sectionHeading}><h3>赛道资料</h3></div>
+        <p className={styles.circuitName}>{local?.circuitName ?? race.circuitName}</p>
+        <dl className={styles.facts}>
+          <div><dt>赛道长度</dt><dd>{circuit?.lengthKm ?? '—'} <small>km</small></dd></div>
+          <div><dt>正赛圈数</dt><dd>{circuit?.laps ?? '—'} <small>圈</small></dd></div>
+          <div><dt>周末赛制</dt><dd>{race.isSprint ? '冲刺' : '常规'}</dd></div>
+        </dl>
+        <nav className={styles.dataLinks} aria-label="赛事数据入口"><Link href="/live">Live</Link><Link href="/results">比赛结果</Link></nav>
+        <p className={styles.source}>来源：2026 赛历与赛道资料库。本站天气、实时圈数及赛会消息尚未接入。</p>
       </div>
     </aside>
-    <footer className={styles.footer}><span>{now ? String(race.round).padStart(2,'0') : '—'} / {races.length} &nbsp; {mode==='global'?'GLOBAL':mode==='europe-focus'?'EUROPE':'CIRCUIT FOCUS'}</span><span>EARTH IMAGERY / NASA · LAPMETRY 3.0 PROTOTYPE</span></footer>
+    <footer className={styles.footer}>Earth imagery · NASA</footer>
   </main></div>;
 }

@@ -14,7 +14,7 @@ type Drag = {
 };
 
 /** Endpoint state belongs to React; finger tracking writes only the sheet transform. */
-export function useRaceSheet(compact: boolean) {
+export function useRaceSheet(compact: boolean, motion: 'classic' | 'spring' = 'classic') {
   const sheetRef = useRef<HTMLElement>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -23,18 +23,39 @@ export function useRaceSheet(compact: boolean) {
   const dragRef = useRef<Drag | null>(null);
   const rangeRef = useRef(0);
   const frameRef = useRef(0);
+  const animation = useRef<Animation | null>(null);
   const suppressClickUntil = useRef(0);
   const [stop, setStop] = useState<SheetStop>('collapsed');
 
-  const settle = useCallback((target: SheetStop) => {
+  const settle = useCallback((target: SheetStop, releaseSpeed = 0, animate = true) => {
     const sheet = sheetRef.current;
     cancelAnimationFrame(frameRef.current);
     frameRef.current = 0;
     dragRef.current = null;
     stopRef.current = target;
     if (sheet) {
+      const end = compact && target === 'collapsed' ? rangeRef.current : 0;
+      const spring = compact && motion === 'spring' && animate &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const transform = spring ? getComputedStyle(sheet).transform : 'none';
+      const start = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
+      animation.current?.cancel();
+      animation.current = null;
       sheet.removeAttribute('data-dragging');
-      sheet.style.transform = `translate3d(0,${compact && target === 'collapsed' ? rangeRef.current : 0}px,0)`;
+      sheet.style.transform = `translate3d(0,${end}px,0)`;
+      if (spring && Math.abs(start - end) >= 0.5) {
+        // Sample a critically damped spring. WAAPI composites the transform while the globe draws.
+        const offset = start - end;
+        const omega = 22;
+        const velocity = releaseSpeed * 1000;
+        const frames = Array.from({length: 33}, (_, i) => {
+          const t = i / 60;
+          const value = end + (offset + (velocity + omega * offset) * t) * Math.exp(-omega * t);
+          const y = i === 32 ? end : Math.max(0, Math.min(rangeRef.current, value));
+          return {transform: `translate3d(0,${y}px,0)`};
+        });
+        animation.current = sheet.animate(frames, {duration: 32000 / 60, easing: 'linear'});
+      }
     }
     if (target === 'collapsed' && compact && bodyRef.current) {
       // Never leave focus inside content that is about to become inert.
@@ -42,7 +63,7 @@ export function useRaceSheet(compact: boolean) {
       bodyRef.current.scrollTop = 0;
     }
     setStop(target);
-  }, [compact]);
+  }, [compact, motion]);
 
   const toggle = useCallback((event?: { detail: number }) => {
     if (event?.detail !== 0 && performance.now() < suppressClickUntil.current) return;
@@ -57,7 +78,7 @@ export function useRaceSheet(compact: boolean) {
     const measure = () => {
       rangeRef.current = Math.max(0, sheet.offsetHeight - peek.offsetHeight);
       // Rotation/toolbars cancel any in-flight drag and retain one legal endpoint.
-      settle(stopRef.current);
+      settle(stopRef.current, 0, false);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(sheet);
@@ -80,6 +101,8 @@ export function useRaceSheet(compact: boolean) {
       // One layout read at acquisition, including the current position if re-grabbed mid-snap.
       const transform = getComputedStyle(sheet).transform;
       const origin = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
+      animation.current?.cancel();
+      animation.current = null;
       const capture = target.closest<HTMLElement>('[data-sheet-handle]') ?? zone;
       capture.setPointerCapture(event.pointerId);
       sheet.dataset.dragging = 'true';
@@ -109,7 +132,16 @@ export function useRaceSheet(compact: boolean) {
       const moved = Math.abs(travel) >= 6;
       if (cancelled || moved) suppressClickUntil.current = now + 400;
       const position = Math.max(0, Math.min(rangeRef.current, drag.origin + travel));
-      settle(cancelled ? drag.start : moved ? snapSheet(drag.start, position, velocity, rangeRef.current) : drag.start);
+      let target = drag.start;
+      if (!cancelled && moved) {
+        if (motion === 'spring') {
+          const projected = position + velocity * 230;
+          target = projected < rangeRef.current / 2 ? 'expanded' : 'collapsed';
+        } else {
+          target = snapSheet(drag.start, position, velocity, rangeRef.current);
+        }
+      }
+      settle(target, cancelled ? 0 : velocity);
       if (drag.capture.hasPointerCapture(event.pointerId)) drag.capture.releasePointerCapture(event.pointerId);
       // A true tap is handled once by the normal click/keyboard activation path.
     };
@@ -125,6 +157,7 @@ export function useRaceSheet(compact: boolean) {
     zone.addEventListener('touchmove', blockTouchScroll, { passive: false });
     return () => {
       observer.disconnect();
+      animation.current?.cancel();
       cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
       dragRef.current = null;
@@ -135,7 +168,7 @@ export function useRaceSheet(compact: boolean) {
       zone.removeEventListener('lostpointercapture', cancel);
       zone.removeEventListener('touchmove', blockTouchScroll);
     };
-  }, [compact, settle]);
+  }, [compact, motion, settle]);
 
   return { sheetRef, zoneRef, bodyRef, peekRef, stop, settle, toggle };
 }
