@@ -33,7 +33,7 @@ const CALENDAR_ID_ALIASES: Record<string, string> = {
   "sao-paulo": "2026-brazil",
 };
 
-function getLocalCalendarEntry(race: SeasonRace) {
+export function getLocalCalendarEntry(race: SeasonRace) {
   const calendarId = CALENDAR_ID_ALIASES[race.id] ?? `2026-${race.id}`;
   return officialRaceCalendar2026.find((entry) => entry.id === calendarId);
 }
