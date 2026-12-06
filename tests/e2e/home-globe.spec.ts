@@ -40,11 +40,17 @@ test('real globe remains the same Canvas across mobile sheet and desktop panel s
   const canvas=page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-atlas-first-frame-at',/\d/,{timeout:30000});
   const identity=await canvas.elementHandle();
+  const region = page.locator('[data-atlas-target="europe-season"]');
+  const anchor = region.locator('..');
+  await expect(anchor.locator(':scope > span[aria-hidden]')).toHaveCSS('display', 'none');
   await page.getByRole('button',{name:'收起赛事面板'}).click();
   await page.getByRole('button',{name:'打开赛事面板'}).click();
   await page.setViewportSize({width:390,height:844});
   await page.getByRole('button',{name:'周末赛程',exact:true}).click();
   await expect(page.getByTestId('race-sheet')).toHaveAttribute('data-stop','expanded');
+  await expect(anchor).toHaveCSS('display', 'none');
+  await expect(page.getByTestId('globe-stage')).toHaveCSS('isolation', 'isolate');
   await page.getByRole('button',{name:'返回地球',exact:true}).click();
+  await expect(anchor).toHaveCSS('display', 'block');
   expect(await canvas.evaluate((node,previous)=>node===previous,identity)).toBe(true);
 });

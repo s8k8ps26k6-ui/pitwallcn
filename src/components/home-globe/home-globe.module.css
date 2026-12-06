@@ -18,7 +18,7 @@
 .root :is(button,a):active { color:var(--accent); }
 @media(hover:hover) { .root :is(button,a):hover { color:var(--accent); } }
 .srOnly { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.globe { position:absolute; inset:0 0 0 calc(var(--column) + var(--gutter)); touch-action:none; }
+.globe { --atlas-leader-display:none; isolation:isolate; position:absolute; inset:0 0 0 calc(var(--column) + var(--gutter)); touch-action:none; }
 .header {
   position:absolute; inset:0 0 auto; z-index:6; display:flex; align-items:center; gap:1.5rem;
   padding:calc(.8rem + env(safe-area-inset-top)) var(--gutter) .8rem;
@@ -110,6 +110,7 @@
   .primaryNav,.panelToggle,.footer { display:none; }
   .globe { inset:3rem 0 clamp(8rem,20cqh,12rem); }
   .controls { top:calc(4.5rem + env(safe-area-inset-top)); right:var(--gutter); bottom:auto; }
+  .globe[inert] { --atlas-label-display:none; }
   .root[data-sheet=expanded] .controls { visibility:hidden; }
   .sheet {
     inset:0; width:auto; display:flex; flex-direction:column; z-index:10; overflow:visible;
