@@ -583,6 +583,7 @@
 }
 
 .raceLabelAnchor {
+  display: var(--atlas-label-display, block);
   --atlas-label-x: 58px;
   --atlas-label-y: -20px;
   --atlas-leader-length: 62px;
@@ -602,7 +603,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  display: block;
+  display: var(--atlas-leader-display, block);
   width: var(--atlas-leader-length);
   height: 1px;
   transform: rotate(var(--atlas-leader-angle));
@@ -684,6 +685,7 @@
 }
 
 .regionLabelAnchor {
+  display: var(--atlas-label-display, block);
   --atlas-region-x: 62px;
   --atlas-region-y: -43px;
   --atlas-region-line-length: 70px;
@@ -695,6 +697,7 @@
 }
 
 .regionLabelLine {
+  display: var(--atlas-leader-display, block);
   position: absolute;
   left: 0;
   top: 0;

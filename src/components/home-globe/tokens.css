@@ -1,0 +1,11 @@
+.lapmetry-globe-home {
+  --field: #090c10;
+  --surface: #13171b;
+  --ink: #f3f1e9;
+  --muted: #b1b5b8;
+  --line: #383c40;
+  --accent: #ffac78;
+  --target: 2.75rem;
+  --data-font: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --body-font: system-ui, "PingFang SC", "Noto Sans SC Variable", sans-serif;
+}
