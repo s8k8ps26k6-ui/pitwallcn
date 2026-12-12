@@ -179,7 +179,7 @@ export function SeasonAtlas() {
   const searchParams = useSearchParams();
   const webglState = useWebGLState();
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const compact = useMediaQuery("(max-width: 720px), (pointer: coarse)");
+  const compact = useMediaQuery("(max-width: 800px), (pointer: coarse)");
   const documentVisible = useDocumentVisibility();
   const solarState = useMemo(() => {
     const fixed = new Date(renderSettings.fixedUtc);
@@ -212,7 +212,7 @@ export function SeasonAtlas() {
         : null;
       if (saved.viewMode === "global" || selected) {
         returnStateRestoredRef.current = true;
-        initialFocusRequestedRef.current = true;
+        initialFocusRequestedRef.current = saved.viewMode !== "global";
         setHoveredTargetId(null);
         setSelectedRaceId(selected?.id ?? null);
         setViewMode(saved.viewMode === "global" ? "global" : saved.viewMode);

@@ -6,6 +6,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -89,6 +90,30 @@ const NODE_RADIUS = 2.035;
 const CAMERA_NEAR_DISTANCE = 4.35;
 const CAMERA_FAR_DISTANCE = 9.2;
 const EUROPE_REGION = "EUROPE";
+const MOBILE_GLOBAL_DISTANCE = 6.45;
+const MOBILE_DIAMETER_FRACTION = 0.7;
+
+// Project the tangent to the sphere. Reserve vertical space on short screens.
+function mobileFieldOfView(width: number, height: number) {
+  const diameter = Math.min(width * MOBILE_DIAMETER_FRACTION, height * 0.9);
+  const tangent = EARTH_RADIUS / Math.sqrt(MOBILE_GLOBAL_DISTANCE ** 2 - EARTH_RADIUS ** 2);
+  return THREE.MathUtils.radToDeg(2 * Math.atan2(height * tangent, diameter));
+}
+
+// Keep text at native CSS size. Only its position follows the projected point.
+const labelPoint = new THREE.Vector3();
+function projectLabel(
+  object: THREE.Object3D,
+  camera: THREE.Camera,
+  size: { width: number; height: number },
+) {
+  const { x, y } = labelPoint.setFromMatrixPosition(object.matrixWorld).project(camera);
+  const dpr = window.devicePixelRatio;
+  return [
+    Math.round((1 + x) * size.width * 0.5 * dpr) / dpr,
+    Math.round((1 - y) * size.height * 0.5 * dpr) / dpr,
+  ];
+}
 
 function getSafeViewportInsets(
   size: { width: number; height: number },
@@ -796,14 +821,7 @@ function RaceLabel({
       })
         ? retainedPlacement
         : calculatedPlacement;
-    const emphasisOpacity =
-      emphasis === "selected"
-        ? 1
-        : emphasis === "hovered"
-          ? 0.92
-          : emphasis === "current"
-            ? 0.78
-            : 0.42;
+    const emphasisOpacity = emphasis === "idle" ? 0.42 : 1;
     const target = show && placement ? emphasisOpacity : 0;
     opacityRef.current = THREE.MathUtils.damp(
       opacityRef.current,
@@ -839,7 +857,7 @@ function RaceLabel({
     <Html
       position={anchor.position}
       center
-      distanceFactor={7.4}
+      calculatePosition={projectLabel}
       zIndexRange={[24, 2]}
       style={{ pointerEvents: selectable ? "auto" : "none" }}
     >
@@ -851,6 +869,7 @@ function RaceLabel({
             : ""
         } ${offsetX < 0 ? styles.raceLabelLeft : ""}`}
         style={customStyle}
+        lang="en"
         data-emphasis={emphasis}
         data-atlas-station-label={anchor.race.id}
         data-atlas-event-id={anchor.race.eventId ?? `${anchor.race.id}-gp-2026`}
@@ -1150,8 +1169,8 @@ function EuropeEntryNode({
             point: projected,
             viewportWidth: size.width,
             viewportHeight: size.height,
-            preferred: [70, -42],
-            labelWidth: 194,
+            preferred: [0, -23],
+            labelWidth: 68,
             safeInsets: getSafeViewportInsets(size, compact),
           })
         : null;
@@ -1184,9 +1203,7 @@ function EuropeEntryNode({
       ringMaterialRef.current.color.lerp(targetColor, 1 - Math.exp(-delta * 7));
     }
     if (labelRef.current) {
-      labelRef.current.style.opacity = (
-        value * (hovered || current ? 1 : 0.78)
-      ).toFixed(3);
+      labelRef.current.style.opacity = value.toFixed(3);
       labelRef.current.style.visibility = value < 0.015 ? "hidden" : "visible";
       labelRef.current.style.pointerEvents = value > 0.2 ? "auto" : "none";
       if (placement) {
@@ -1251,7 +1268,7 @@ function EuropeEntryNode({
       <Html
         position={position}
         center
-        distanceFactor={7.6}
+        calculatePosition={projectLabel}
         zIndexRange={[26, 3]}
         style={{ pointerEvents: "auto" }}
       >
@@ -1260,13 +1277,14 @@ function EuropeEntryNode({
           <button
             type="button"
             className={styles.regionLabel}
+            lang="en"
             data-atlas-target={EUROPE_ENTRY_ID}
             onClick={(event) => {
               event.stopPropagation();
               onSelect(EUROPE_ENTRY_ID);
             }}
           >
-            欧洲赛区
+            Europe
           </button>
         </div>
       </Html>
@@ -1778,15 +1796,14 @@ function AtlasControls({
                 1,
               ).normalize()
             : europeNormal;
-    const desiredDistance = hasNewAutoFocus
-      ? autoFocusRace?.region === EUROPE_REGION
-        ? 5.35
-        : 5.25
-      : viewMode === "global"
-        ? 7.45
-        : viewMode === "europe-focus"
-          ? 5.08
-          : 4.58;
+    const globalDistance = compact
+      ? MOBILE_GLOBAL_DISTANCE
+      : hasNewAutoFocus
+        ? autoFocusRace?.region === EUROPE_REGION ? 5.35 : 5.25
+        : 7.45;
+    const desiredDistance = viewMode === "global"
+      ? globalDistance
+      : viewMode === "europe-focus" ? 5.08 : 4.58;
 
     if (controls) {
       controls.minDistance = modeRange.min;
@@ -1822,6 +1839,7 @@ function AtlasControls({
     autoFocusRace,
     autoFocusVersion,
     camera,
+    compact,
     europeNormal,
     modeRange.max,
     modeRange.min,
@@ -1982,7 +2000,7 @@ function SubtleBloom({ enabled, strength }: { enabled: boolean; strength: number
 function ViewportSync({ compact, fitGlobe }: { compact: boolean; fitGlobe?: boolean }) {
   const { camera, gl, size } = useThree();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const syncViewport = (width = size.width, height = size.height) => {
       const pixelRatio = Math.min(
         window.devicePixelRatio || 1,
@@ -1993,7 +2011,9 @@ function ViewportSync({ compact, fitGlobe }: { compact: boolean; fitGlobe?: bool
       if (camera instanceof THREE.PerspectiveCamera) {
         camera.aspect = width / Math.max(height, 1);
         if (fitGlobe) {
-          camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) / Math.min(1, camera.aspect)));
+          camera.fov = compact
+            ? mobileFieldOfView(width, height)
+            : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) / Math.min(1, camera.aspect)));
         }
         camera.updateProjectionMatrix();
       }
@@ -2297,7 +2317,9 @@ function AtlasDiagnostics() {
 }
 
 export function AtlasGlobe(props: AtlasGlobeProps) {
-  const initialCamera = useMemo(() => latLonToVector3(31, 5, 7.45), []);
+  const [initialCamera] = useState(() =>
+    latLonToVector3(31, 5, props.compact ? MOBILE_GLOBAL_DISTANCE : 7.45),
+  );
 
   return (
     <Canvas
