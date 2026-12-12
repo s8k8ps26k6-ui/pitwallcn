@@ -1,6 +1,8 @@
 # Third-party sources and rights review
 
-LAPMETRY is unofficial, independent fan software. The [MIT License](LICENSE) applies only to source code and documentation whose copyright is held by the LAPMETRY maintainer(s) or duly licensed to LAPMETRY under MIT. **Third-party images, textures, datasets, fonts, trademarks and independently licensed dependencies are excluded from that license grant** and remain subject to their owners' rights and terms. This inventory does not itself grant rights to reuse, relicense, distribute or imply endorsement of external content.
+LAPMETRY is unofficial, independent fan software. For earlier releases, the [MIT License](LICENSE-MIT) applies only to source code and documentation whose copyright is held by the LAPMETRY maintainer(s) or duly licensed to LAPMETRY under MIT. **Third-party images, textures, datasets, fonts, trademarks and independently licensed dependencies are excluded from that license grant** and remain subject to their owners' rights and terms. This inventory does not itself grant rights to reuse, relicense, distribute or imply endorsement of external content.
+
+See [LICENSE](LICENSE) for the proprietary additions. Archivo and Noto Sans SC retain their SIL OFL terms. Preserve font notices, flag-icons and dependency licenses in distributions. Circuit geometry and renders require separate source and redistribution checks.
 
 ## Documented inputs
 
