@@ -52,3 +52,27 @@ An MIT license for original code does **not** mean that all repository assets ca
 - Archivo Variable, Copyright 2020 The Archivo Project Authors, distributed via Fontsource under the [SIL Open Font License 1.1](public/licenses/archivo.txt).
 - National flags from [flag-icons](https://github.com/lipis/flag-icons), Copyright (c) 2013 Panayiotis Lipiridis, [MIT](public/licenses/flag-icons.txt).
 - The circuit relief illustrations in `public/circuits/` use the same normalized bacinger/f1-circuits outlines as the interactive maps. Rebuild with Blender 4.3 using `blender -b -P scripts/render-circuits.py` from the repository root. The beveled cross section and perspective are illustrative.
+
+## Circuit centerlines and derivative renderings
+
+Source: https://github.com/bacinger/f1-circuits
+
+Copyright (c) 2019-2025 Tomislav Bacinger
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

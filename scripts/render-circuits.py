@@ -21,13 +21,13 @@ args = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 18
-scene.cycles.max_bounces = 3
+scene.cycles.samples = 8
+scene.cycles.max_bounces = 1
 scene.cycles.use_denoising = False
 scene.render.resolution_x, scene.render.resolution_y = 1440, 990
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = 'WEBP'
-scene.render.image_settings.quality = 82
+scene.render.image_settings.quality = 92
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = 'AgX - Medium High Contrast'
 scene.world = bpy.data.worlds.new('Studio')
@@ -51,9 +51,8 @@ def softbox(pos, watts, size, color):
     lamp.data.color = color
     face_origin(lamp)
 
-softbox((2,6,6), 1850, 6, (0.83,0.9,1))
-softbox((3,-1,9), 680, 7, (1,0.98,0.95))
-softbox((-6,1,3), 390, 3, (1,0.84,0.72))
+softbox((-3,5,8), 950, 9, (0.88,0.94,1))
+softbox((4,-4,8), 480, 10, (1,0.98,0.96))
 
 def material(name,color,metal,rough):
     mat = bpy.data.materials.new(name)
@@ -64,15 +63,16 @@ def material(name,color,metal,rough):
     shader.inputs['Metallic'].default_value = metal
     return mat
 
-base = material("Graphite", (0.006,0.0065,0.0075),0.64,0.7)
-rim = material("Titanium", (0.21,0.225,0.25),0.88,0.22)
-edge = material("Anodized", (0.026,0.029,0.036),0.76,0.25)
-paint = material("Vermilion", (1.0,0.062,0.004),0.05,0.47)
-enamel = material("Porcelain",(0.86,0.87,0.9),0.18,0.28)
+base = material("Ground", (0.011,0.013,0.016),0,1)
+base.node_tree.nodes.get('Principled BSDF').inputs['Specular IOR Level'].default_value = 0
+rim = material("Silver", (0.67,0.7,0.73),0.15,0.64)
+edge = material("Edge", (0.025,0.032,0.04),0,0.82)
+paint = material("Asphalt", (0.105,0.117,0.134),0,0.9)
+enamel = material("Start",(1,0.17,0.028),0,0.65)
 bpy.ops.mesh.primitive_plane_add(size=32)
 ground = bpy.context.object
 ground.data.materials.append(base)
-nodes,links = base.node_tree.nodes, base.node_tree.links
+nodes,links = paint.node_tree.nodes, paint.node_tree.links
 noise = nodes.new('ShaderNodeTexNoise')
 noise.inputs['Scale'].default_value = 1050
 noise.inputs['Detail'].default_value = 3
@@ -85,9 +85,8 @@ links.new(bump.outputs['Normal'], nodes.get('Principled BSDF').inputs['Normal'])
 # A rounded rectangular cross section swept along the registered loop.
 # Slight rounding of tight mitres keeps the model readable at phone scale.
 def sweep(path):
-    profile = [(.144,.001,edge),(.144,.064,rim),(.141,.083,rim),(.125,.098,edge),
-               (.111,.1,edge),(.111,.277,rim),(.108,.293,rim),(.096,.304,paint),
-               (.084,.304,paint),(.079,.319,paint),(.068,.324,paint)]
+    profile = [(.097,.001,edge),(.097,.073,edge),(.094,.082,rim),
+               (.077,.082,paint),(.075,.082,paint)]
     cross = [(-x,z,m) for x,z,m in profile] + [(x,z,m) for x,z,m in reversed(profile)]
     verts,faces,indices = [],[],[]
     for i,p in enumerate(path):
@@ -121,7 +120,7 @@ for key in args or tracks:
     path = [(p-(lo+hi)*0.5)*scale for p in raw]
     start = path[0]
     angle = math.atan2((path[1]-start).y,(path[1]-start).x)
-    for _ in range(3):
+    for _ in range(2):
         smoothed = []
         for i,p in enumerate(path):
             for neighbor in (path[i-1],path[(i+1)%len(path)]):
@@ -135,7 +134,7 @@ for key in args or tracks:
             dx,dy=(i-1.5)*.042,(j-1.5)*.042
             center = start + Vector((dx*math.cos(angle)-dy*math.sin(angle),
                                      dy*math.cos(angle)+dx*math.sin(angle)))
-            bpy.ops.mesh.primitive_cube_add(location=(*center,.325))
+            bpy.ops.mesh.primitive_cube_add(location=(*center,.084))
             line = bpy.context.object
             line.scale=(.021,.021,.003)
             line.rotation_euler.z=angle
