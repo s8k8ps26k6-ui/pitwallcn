@@ -1,43 +1,47 @@
 import Link from "next/link";
+import { Icon } from "./icon";
 import styles from "@/app/data-pages.module.css";
 import type { LiveTimingSnapshot } from "@/lib/types";
 
-export function LiveTimingTable({ snapshot }: { snapshot: LiveTimingSnapshot }) {
+export function LiveTimingTable({
+  snapshot,
+}: {
+  snapshot: LiveTimingSnapshot;
+}) {
   return (
     <section className={styles.liveDeck} aria-labelledby="live-title">
       <header className={styles.pageHead}>
         <div>
-          <h1 className={styles.title} id="live-title">实时计时</h1>
-          <p className={styles.lede}>仅在接入可验证数据源后显示排名、差距和圈速。</p>
+          <h1 className={styles.title} id="live-title">
+            实时计时
+          </h1>
+          <p className={styles.lede}>赛道排名、时间差与最近一圈。</p>
         </div>
-        <p className={`${styles.source} ${styles.sourceDanger}`}>数据源未连接</p>
+        <p className={styles.source}>数据源离线</p>
       </header>
-
-      <section className={styles.timingBoard} aria-labelledby="timing-board-title">
-        <div className={styles.timingBoardMeta}>
-          <span id="timing-board-title">计时数据</span>
-          <span>未验证</span>
-        </div>
-        <div className={styles.timingColumns} aria-hidden="true">
-          <span>名次</span><span>车手</span><span>差距</span><span>最近圈</span>
-        </div>
+      <section className={styles.timingBoard} aria-label="计时数据">
         <div className={styles.timingBlank}>
-          <p className={styles.timingBlankCode}>数据源不可用</p>
+          <Icon name="pulse" size={32} />
           <h2>计时数据源未连接</h2>
-          <p>{snapshot.message} 接入可验证的实时源后，排位、差距和圈速会在此处出现。</p>
+          <p>{snapshot.message} 你可以查看已有的赛段记录。</p>
         </div>
       </section>
-
       <nav className={styles.liveRoutes} aria-label="已记录赛段数据">
-        <p className={styles.liveRoutesLabel}>已记录数据</p>
-        <Link className={styles.liveRoute} href="/race-control">
-          <span><strong>赛会控制</strong><small>旗语、调查与官方通知</small></span>
-          <span aria-hidden="true" className={styles.liveRouteArrow}>→</span>
-        </Link>
-        <Link className={styles.liveRoute} href="/results">
-          <span><strong>比赛结果</strong><small>已生成赛段的分类表</small></span>
-          <span aria-hidden="true" className={styles.liveRouteArrow}>→</span>
-        </Link>
+        {(
+          [
+            ["/results", "比赛结果", "正式排名与时间差"],
+            ["/race-control", "赛会控制", "旗语、调查与官方通知"],
+            ["/lap-analysis", "圈速分析", "最快圈、分段与轮胎使用情况"],
+          ] as const
+        ).map(([href, name, caption]) => (
+          <Link key={href} className={styles.liveRoute} href={href}>
+            <span>
+              <strong>{name}</strong>
+              <small>{caption}</small>
+            </span>
+            <Icon name="arrow" />
+          </Link>
+        ))}
       </nav>
     </section>
   );

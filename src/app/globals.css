@@ -36,7 +36,11 @@ input,
 select,
 summary {
   touch-action: manipulation;
-  -webkit-tap-highlight-color: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  -webkit-tap-highlight-color: color-mix(
+    in srgb,
+    var(--color-accent) 18%,
+    transparent
+  );
 }
 
 :where(h1, h2, h3, h4, h5, h6)[id] {
@@ -66,14 +70,8 @@ summary {
   transform: translateY(0);
 }
 
-@media (max-width: 767px) {
-  .gd-site-shell--home-dock {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom));
-  }
-}
-
 ::selection {
-  background: rgba(212, 168, 67, 0.32);
+  background: rgb(255 115 70 / 0.35);
   color: var(--color-text);
 }
 
@@ -241,4 +239,19 @@ summary {
   [data-stage-line] {
     transform: none !important;
   }
+}
+
+:where(a, button, select, input, summary, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+:where(button, a):active {
+  opacity: 0.78;
+}
+:where(main, header) {
+  font-variant-numeric: tabular-nums;
+  font-optical-sizing: auto;
+}
+:where(a, button) svg {
+  flex-shrink: 0;
 }

@@ -1,0 +1,66 @@
+.flag {
+  display: inline-block;
+  width: 1.45em;
+  flex: none;
+  aspect-ratio: 4/3;
+  border-radius: 0.17em;
+  background: no-repeat center / cover;
+  box-shadow: inset 0 0 0 1px #ffffff15;
+}
+.flag[data-country="AE"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/ae.svg");
+}
+.flag[data-country="AU"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/au.svg");
+}
+.flag[data-country="CN"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/cn.svg");
+}
+.flag[data-country="JP"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/jp.svg");
+}
+.flag[data-country="US"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/us.svg");
+}
+.flag[data-country="CA"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/ca.svg");
+}
+.flag[data-country="MC"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/mc.svg");
+}
+.flag[data-country="ES"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/es.svg");
+}
+.flag[data-country="AT"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/at.svg");
+}
+.flag[data-country="GB"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/gb.svg");
+}
+.flag[data-country="BE"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/be.svg");
+}
+.flag[data-country="HU"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/hu.svg");
+}
+.flag[data-country="NL"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/nl.svg");
+}
+.flag[data-country="IT"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/it.svg");
+}
+.flag[data-country="AZ"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/az.svg");
+}
+.flag[data-country="SG"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/sg.svg");
+}
+.flag[data-country="MX"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/mx.svg");
+}
+.flag[data-country="BR"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/br.svg");
+}
+.flag[data-country="QA"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/qa.svg");
+}

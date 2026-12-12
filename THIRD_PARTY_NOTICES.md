@@ -44,3 +44,9 @@ JavaScript packages, type declarations and any externally sourced fonts remain u
 - [ ] Merge reviewed changes into the default branch and verify GitHub's license identification.
 
 An MIT license for original code does **not** mean that all repository assets can be freely reused, nor that an external bundled release has passed rights review.
+
+## Interface assets
+
+- Archivo Variable, Copyright 2020 The Archivo Project Authors, distributed via Fontsource under the [SIL Open Font License 1.1](public/licenses/archivo.txt).
+- National flags from [flag-icons](https://github.com/lipis/flag-icons), Copyright (c) 2013 Panayiotis Lipiridis, [MIT](public/licenses/flag-icons.txt).
+- The circuit relief illustrations in `public/circuits/` use the same normalized bacinger/f1-circuits outlines as the interactive maps. Rebuild with Blender 4.3 using `blender -b -P scripts/render-circuits.py` from the repository root. The beveled cross section and perspective are illustrative.

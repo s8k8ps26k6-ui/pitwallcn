@@ -12,9 +12,17 @@ export default async function DriversPage() {
       <header className={styles.pageHead}>
         <div>
           <h1 className={styles.title}>车手名录</h1>
-          <p className={styles.lede}>按车队浏览当前赛季车手，并进入其赛季资料。</p>
+          <p className={styles.lede}>
+            按车队浏览当前赛季车手，并进入其赛季资料。
+          </p>
         </div>
-        <p className={`${styles.source} ${standings.source === "jolpica" ? "" : styles.sourceDanger}`}>{standings.sourceLabel}</p>
+        <p
+          className={`${styles.source} ${standings.source === "jolpica" ? "" : styles.sourceDanger}`}
+        >
+          {standings.source === "jolpica"
+            ? "Jolpica F1 · 本赛季"
+            : "Jolpica F1 · 暂不可用"}
+        </p>
       </header>
 
       {standings.drivers.length ? (
@@ -22,7 +30,7 @@ export default async function DriversPage() {
       ) : (
         <section className={styles.empty}>
           <h2 className={styles.emptyTitle}>车手名录数据暂不可用</h2>
-          <p>车手页现在与当前赛季排名源共用车手和车队身份数据。请求失败时不会回落到旧 Mock 名单。</p>
+          <p>暂时无法获取 Jolpica F1 的车队与车手资料，请稍后再试。</p>
         </section>
       )}
     </main>

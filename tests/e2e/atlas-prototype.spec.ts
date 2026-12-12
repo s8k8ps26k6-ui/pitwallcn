@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 async function dragHeader(page: Page, delta: number, steps = 12) {
   const box = (await page.getByTestId('sheet-gesture-zone').boundingBox())!;
   const x = box.x + 25;
-  const y = box.y + 16;
+  // Re-grab inside the header while the previous snap is still moving.
+  const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x, Math.max(3, y + delta), { steps });
@@ -59,7 +60,15 @@ for (const viewport of [{width:390,height:844}, {width:430,height:932}]) {
     expect(geometry).toEqual({x:0,y:0,root:0,body:0});
     await page.setViewportSize({width:viewport.height,height:viewport.width});
     await expect(sheet).toHaveAttribute('data-stop','expanded');
+    // Both landscape widths use the desktop sidebar. Restore portrait before
+    // sending a keyboard command to its mobile-only drag handle.
+    await expect(handle).toBeHidden();
+    await expect(content).not.toHaveAttribute('inert', '');
+    await page.setViewportSize(viewport);
+    await expect(handle).toBeVisible();
+    await expect(sheet).toHaveAttribute('data-stop','expanded');
     await handle.press('ArrowDown');
+    await expect(sheet).toHaveAttribute('data-stop','collapsed');
     await page.getByRole('link',{name:'返回 Atlas ↗'}).click();
     await expect(page).toHaveURL(/\/atlas-v2$/);
     await expect.poll(()=>page.evaluate(()=>document.body.style.position)).not.toBe('fixed');

@@ -12,15 +12,10 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
-import {
-  AtlasGlobe,
-  EUROPE_ENTRY_ID,
-  type AtlasViewMode,
-} from "./atlas-globe";
+import { AtlasGlobe, EUROPE_ENTRY_ID, type AtlasViewMode } from "./atlas-globe";
 import {
   getSeason2026,
   getSeasonRaceSelection2026,
-  type SeasonRace,
 } from "@/lib/atlas/season-2026";
 import {
   ATLAS_RENDER_DEFAULTS,
@@ -31,10 +26,13 @@ import {
   getSeasonCalendarEntries2026,
   type SeasonCalendarEntry,
 } from "@/lib/atlas/events-2026";
-import {
-  getCircuitForRace,
-} from "@/lib/atlas/circuit-registry";
-import { getSessionLabel } from "@/lib/atlas/race-detail";
+import { getCircuitForRace } from "@/lib/atlas/circuit-registry";
+import { SiteHeader } from "../site-header";
+import { Icon } from "../icon";
+import { raceCopy, RaceFlag } from "../race-shared/race-format";
+import { CircuitOutline } from "../race-shared/circuit-outline";
+import { getLocalCalendarEntry } from "@/lib/atlas/events-2026";
+import { formatLocalDateTime } from "@/lib/atlas/race-detail";
 import {
   EMPTY_ATLAS_FAVORITES,
   getAtlasStorage,
@@ -87,7 +85,7 @@ function useWebGLState() {
     try {
       supported = Boolean(
         canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: true }) ??
-          canvas.getContext("webgl", { failIfMajorPerformanceCaveat: true }),
+        canvas.getContext("webgl", { failIfMajorPerformanceCaveat: true }),
       );
     } catch {
       supported = false;
@@ -130,93 +128,14 @@ function useSeasonClock() {
   return now;
 }
 
-function formatRaceDates(race: SeasonRace) {
-  const start = new Date(`${race.startDate}T12:00:00Z`);
-  const end = new Date(`${race.endDate}T12:00:00Z`);
-  const month = new Intl.DateTimeFormat("en-GB", {
-    month: "short",
-    timeZone: "UTC",
-  })
-    .format(start)
-    .toUpperCase();
-  const startDay = String(start.getUTCDate()).padStart(2, "0");
-  const endDay = String(end.getUTCDate()).padStart(2, "0");
-  const endMonth = new Intl.DateTimeFormat("en-GB", {
-    month: "short",
-    timeZone: "UTC",
-  })
-    .format(end)
-    .toUpperCase();
-
-  const separator = "–";
-  if (start.getUTCMonth() === end.getUTCMonth()) {
-    return `${startDay}${separator}${endDay} ${month}`;
-  }
-  return `${startDay} ${month}${separator}${endDay} ${endMonth}`;
-}
-
-function formatLocalRaceStart(
-  timeZone: string | undefined,
-  sessionStartTime?: string,
-) {
-  if (!timeZone || !sessionStartTime) return "LOCAL TIME NOT CONFIRMED";
-  const parsed = new Date(sessionStartTime);
-  if (Number.isNaN(parsed.getTime())) return "LOCAL TIME NOT PROVIDED";
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-  })
-    .format(parsed)
-    .toUpperCase();
-}
-
 function getNextSession(entry: SeasonCalendarEntry, now: Date) {
   const nowMs = now.getTime();
-  return entry.sessions.find((session) => {
-    if (!session.isTimeConfirmed) return false;
-    const startMs = Date.parse(session.startTime);
-    return Number.isFinite(startMs) && startMs >= nowMs;
-  }) ?? null;
-}
-
-function formatSessionTime(iso: string, timeZone: string | undefined) {
-  if (!timeZone) return "LOCAL TIME NOT PROVIDED";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "LOCAL TIME NOT PROVIDED";
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-  })
-    .format(date)
-    .toUpperCase();
-}
-
-function CircuitTrace({
-  outline,
-}: {
-  outline: readonly (readonly [number, number])[] | undefined;
-}) {
-  if (!outline?.length) {
-    return <span className={styles.focusTraceUnavailable}>OUTLINE NOT VERIFIED</span>;
-  }
-  const points = outline
-    .map(([x, y]) => `${(x * 100).toFixed(2)},${((1 - y) * 100).toFixed(2)}`)
-    .join(" ");
   return (
-    <svg
-      className={styles.focusTraceSvg}
-      viewBox="0 0 100 100"
-      role="img"
-      aria-label="Circuit outline"
-    >
-      <polyline points={points} pathLength="1" />
-    </svg>
+    entry.sessions.find((session) => {
+      if (!session.isTimeConfirmed) return false;
+      const startMs = Date.parse(session.startTime);
+      return Number.isFinite(startMs) && startMs >= nowMs;
+    }) ?? null
   );
 }
 
@@ -225,11 +144,11 @@ function statusLabel(
   selected: boolean,
   isAutomaticRace: boolean,
 ) {
-  if (selected) return "STATION SELECTED";
-  if (!isAutomaticRace) return "STATION PREVIEW";
-  if (phase === "current") return "CURRENT RACE";
-  if (phase === "next") return "NEXT RACE";
-  return "OFF SEASON / LAST ROUND";
+  if (selected) return "选中站";
+  if (!isAutomaticRace) return "赛站预览";
+  if (phase === "current") return "当前比赛周";
+  if (phase === "next") return "下一站";
+  return "赛季收官";
 }
 
 export function SeasonAtlas() {
@@ -307,8 +226,15 @@ export function SeasonAtlas() {
 
   useEffect(() => {
     try {
-      const snapshot: AtlasReturnState = { viewMode, selectedRaceId, focusExpanded };
-      window.sessionStorage.setItem(ATLAS_RETURN_STATE_KEY, JSON.stringify(snapshot));
+      const snapshot: AtlasReturnState = {
+        viewMode,
+        selectedRaceId,
+        focusExpanded,
+      };
+      window.sessionStorage.setItem(
+        ATLAS_RETURN_STATE_KEY,
+        JSON.stringify(snapshot),
+      );
     } catch {
       // Storage may be unavailable in private browser modes.
     }
@@ -345,9 +271,9 @@ export function SeasonAtlas() {
       focusedCalendarEntry ? getNextSession(focusedCalendarEntry, now) : null,
     [focusedCalendarEntry, now],
   );
-  const nextSessionIndex = nextSession
-    ? focusedCalendarEntry?.sessions.indexOf(nextSession) ?? -1
-    : -1;
+  const info = raceCopy(focusedRace);
+  const zone =
+    getLocalCalendarEntry(focusedRace)?.timeZone ?? focusedCircuit?.timeZone;
   const focusedEventId = focusedRace.eventId ?? `${focusedRace.id}-gp-2026`;
   const eventIsFavorite = favorites.eventIds.includes(focusedEventId);
   const circuitIsFavorite = focusedCircuit
@@ -486,8 +412,15 @@ export function SeasonAtlas() {
       data-atlas-active-race={currentRace.id}
       data-atlas-selection-phase={automaticSelection.phase}
     >
-      <section className={styles.stage} aria-label="2026 Formula 1 season atlas">
-        <div className={styles.canvasLayer}>
+      <section
+        className={styles.stage}
+        aria-label="2026 Formula 1 season atlas"
+      >
+        <SiteHeader />
+        <div
+          className={`${styles.canvasLayer} ${styles.labels}`}
+          data-focused={Boolean(selectedRace || hoveredTargetId)}
+        >
           {webglState === "ready" ? (
             <AtlasGlobe
               races={races}
@@ -502,6 +435,7 @@ export function SeasonAtlas() {
               reducedMotion={reducedMotion}
               compact={compact}
               active={documentVisible}
+              fitGlobe
               renderSettings={renderSettings}
               onHoverTarget={handleHoverTarget}
               onSelectTarget={handleSelectTarget}
@@ -509,11 +443,10 @@ export function SeasonAtlas() {
             />
           ) : (
             <div className={styles.loadingState}>
-              <span className={styles.loadingOrbit} aria-hidden="true" />
               <p>
                 {webglState === "blocked"
                   ? "WEBGL IS REQUIRED FOR THE LIVE GLOBE"
-                  : "INITIALISING GLOBAL CORE"}
+                  : "载入地球影像…"}
               </p>
             </div>
           )}
@@ -521,7 +454,7 @@ export function SeasonAtlas() {
 
         <div className={styles.vignette} aria-hidden="true" />
         <div className={styles.grain} aria-hidden="true" />
-        <div className={styles.frameLines} aria-hidden="true" />
+
         {debugEnabled ? (
           <AtlasDebugPanel
             settings={renderSettings}
@@ -530,79 +463,42 @@ export function SeasonAtlas() {
           />
         ) : null}
 
-        <header className={styles.identity}>
-          <span className={styles.identityRule} aria-hidden="true" />
-          <p>LAPMETRY</p>
-          <h1>SEASON ATLAS</h1>
-          <span>2026 · GLOBAL CORE</span>
-        </header>
-
-        {viewMode !== "global" ? (
+        <div className={styles.tools}>
+          <h1>
+            Atlas <span>赛事地图</span>
+          </h1>
+          {viewMode !== "global" && (
+            <button
+              onClick={handleBackToGlobe}
+              data-atlas-action="back-to-globe"
+            >
+              <Icon name="globe" size={16} />
+              全球
+            </button>
+          )}
           <button
-            type="button"
-            className={styles.backToGlobe}
-            onClick={handleBackToGlobe}
-            data-atlas-action="back-to-globe"
+            onClick={handleReturnToCurrentRace}
+            data-atlas-action="return-to-current-race"
           >
-            <span aria-hidden="true">←</span> BACK TO GLOBE
+            <Icon name="reset" size={16} />
+            定位当前站
           </button>
-        ) : null}
-
-        <button
-          type="button"
-          className={styles.returnToCurrent}
-          onClick={handleReturnToCurrentRace}
-          data-atlas-action="return-to-current-race"
-        >
-          <span aria-hidden="true">↺</span> RETURN TO CURRENT RACE
-        </button>
-
+        </div>
         <aside
-          className={`${styles.focusPanel} ${styles.focusPanelCompact} ${focusExpanded ? styles.focusPanelExpanded : ""}`}
+          className={styles.profile}
           aria-live="polite"
           data-atlas-focus-panel={focusExpanded ? "expanded" : "collapsed"}
         >
-          <button
-            type="button"
-            className={styles.focusToggle}
-            onClick={() => setFocusExpanded((expanded) => !expanded)}
-            aria-expanded={focusExpanded}
-          >
-            {focusExpanded ? "COLLAPSE PROFILE" : "EXPAND RACE PROFILE"}
-          </button>
           {showEuropeSummary ? (
-            <>
-              <div className={styles.focusKicker}>
-                <span>REGIONAL SEASON</span>
-                <span>EUROPE</span>
-              </div>
-              <div className={styles.focusRound}>
-                <span>ROUNDS</span>
-                <strong>09</strong>
-              </div>
-              <h2>EUROPE SEASON</h2>
-              <p className={styles.focusCircuit}>
-                NINE CIRCUITS · ONE GEOGRAPHIC FOCUS
-              </p>
-              <div className={styles.focusRule} aria-hidden="true" />
-              <dl className={styles.focusMeta}>
-                <div>
-                  <dt>RANGE</dt>
-                  <dd>ROUND 06–14</dd>
-                </div>
-                <div>
-                  <dt>NEW FOR 2026</dt>
-                  <dd>MADRID · MADRING</dd>
-                </div>
-              </dl>
-              <div className={styles.focusFooter}>
-                <span>TRUE CIRCUIT COORDINATES</span>
-                <span>SELECT STATION</span>
-              </div>
-            </>
+            <section>
+              <h2>欧洲赛区</h2>
+              <p>第 06 至 14 站 · 9 条赛道</p>
+              <p>新增马德里街道赛道。选择地图上的节点可查看赛站。</p>
+            </section>
           ) : (
             <>
-              <div className={styles.focusKicker}>
+              <div className={styles.kicker}>
+                <RaceFlag country={focusedRace.country} /> ROUND {info.round}
                 <span>
                   {statusLabel(
                     automaticSelection.phase,
@@ -610,132 +506,118 @@ export function SeasonAtlas() {
                     focusedRace.id === currentRace.id,
                   )}
                 </span>
-                <span>{focusedRace.country}</span>
-              </div>
-              <div className={styles.focusRound}>
-                <span>ROUND</span>
-                <strong>{String(focusedRace.round).padStart(2, "0")}</strong>
-              </div>
-              <h2>{focusedRace.name}</h2>
-              <p className={styles.focusCircuit}>{focusedRace.circuitName}</p>
-              <div className={styles.focusTrace}>
-                <span>TRACE</span>
-                <CircuitTrace outline={focusedCircuit?.outline} />
-              </div>
-              <div className={styles.focusFavorites} aria-label="Atlas favorites">
                 <button
-                  type="button"
-                  className={eventIsFavorite ? styles.favoriteActive : styles.favoriteButton}
+                  aria-label={focusExpanded ? "收起赛站资料" : "展开赛站资料"}
+                  aria-expanded={focusExpanded}
+                  onClick={() => setFocusExpanded((v) => !v)}
+                >
+                  <Icon name={focusExpanded ? "down" : "up"} />
+                </button>
+              </div>
+              <div className={styles.title}>
+                <h2>{info.name}</h2>
+                <CircuitOutline
+                  className={styles.trace}
+                  outline={focusedCircuit?.outline}
+                  title={info.circuit}
+                />
+              </div>
+              <p>
+                {info.circuit} · {info.dates}
+              </p>
+              <div className={styles.favorites} aria-label="Atlas favorites">
+                <button
                   aria-pressed={eventIsFavorite}
                   onClick={toggleEventFavorite}
                 >
-                  <span aria-hidden="true">{eventIsFavorite ? "★" : "☆"}</span>
-                  EVENT
+                  <Icon name="star" size={17} />
+                  {eventIsFavorite ? "已收藏赛事" : "收藏赛事"}
                 </button>
                 <button
-                  type="button"
-                  className={circuitIsFavorite ? styles.favoriteActive : styles.favoriteButton}
                   aria-pressed={circuitIsFavorite}
                   onClick={toggleCircuitFavorite}
                   disabled={!focusedCircuit}
                 >
-                  <span aria-hidden="true">{circuitIsFavorite ? "★" : "☆"}</span>
-                  CIRCUIT
+                  <Icon name="star" size={17} />
+                  {circuitIsFavorite ? "已收藏赛道" : "收藏赛道"}
                 </button>
               </div>
-              <div className={styles.focusRule} aria-hidden="true" />
-              <dl className={styles.focusMeta}>
-                <div>
-                  <dt>DATE</dt>
-                  <dd>{formatRaceDates(focusedRace)}</dd>
-                </div>
-                <div>
-                  <dt>LOCATION</dt>
-                  <dd>{focusedRace.city}</dd>
-                </div>
-                <div>
-                  <dt>COORD</dt>
-                  <dd>
-                    {Math.abs(focusedRace.latitude).toFixed(3)}°
-                    {focusedRace.latitude >= 0 ? "N" : "S"} /{" "}
-                    {Math.abs(focusedRace.longitude).toFixed(3)}°
-                    {focusedRace.longitude >= 0 ? "E" : "W"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>NEXT SESSION</dt>
-                  <dd>
-                    {nextSession
-                      ? getSessionLabel(
-                          nextSession,
-                          nextSessionIndex,
-                          focusedRace.isSprint,
-                        )
-                      : "SESSION TIMETABLE NOT CONFIRMED"}
-                    {nextSession ? (
-                      <small>
-                        {formatSessionTime(
-                          nextSession.startTime,
-                          focusedCircuit?.timeZone,
-                        )}
-                      </small>
-                    ) : null}
-                  </dd>
-                </div>
-                <div>
-                  <dt>LOCAL TIME</dt>
-                  <dd>
-                    {formatLocalRaceStart(
-                      focusedCircuit?.timeZone,
-                      nextSession?.startTime,
-                    )} · {focusedCircuit?.timeZone ?? "TIMEZONE NOT PROVIDED"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>TRACK</dt>
-                  <dd>
-                    {focusedCircuit?.lengthKm
-                      ? `${focusedCircuit.lengthKm.toFixed(3)} KM · ${focusedCircuit.laps ?? "—"} LAPS`
-                      : "TRACK METRICS NOT PROVIDED"}
-                  </dd>
-                </div>
-              </dl>
-              <div className={styles.focusFooter}>
-                <span>
-                  {focusedRace.isSprint ? "SPRINT WEEKEND" : "GRAND PRIX WEEKEND"}
-                </span>
-                <span>{selectedRace ? "STATION LOCKED" : "AUTO RACE FOCUS"}</span>
-                <Link
-                  className={styles.focusEnter}
-                  href={`/races/2026/${focusedEventId}` as Route}
-                >
-                  ENTER RACE WEEK CONTROL ↗
-                </Link>
-                {selectedRace ? (
-                  <button type="button" onClick={() => setFocusExpanded(true)}>
-                    ENTER RACE WEEK CONTROL →
-                  </button>
-                ) : null}
-              </div>
+              {focusExpanded && (
+                <dl>
+                  <div>
+                    <dt>所在地</dt>
+                    <dd>
+                      {info.country} · {info.location}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>坐标</dt>
+                    <dd>
+                      {Math.abs(focusedRace.latitude).toFixed(3)}°
+                      {focusedRace.latitude >= 0 ? "N" : "S"}　
+                      {Math.abs(focusedRace.longitude).toFixed(3)}°
+                      {focusedRace.longitude >= 0 ? "E" : "W"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>赛道</dt>
+                    <dd>
+                      {focusedCircuit?.lengthKm?.toFixed(3) ?? "—"} km ·{" "}
+                      {focusedCircuit?.laps ?? "—"} 圈
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>赛制</dt>
+                    <dd>{focusedRace.isSprint ? "冲刺周末" : "常规周末"}</dd>
+                  </div>
+                  <div>
+                    <dt>时区</dt>
+                    <dd>{zone ?? "待确认"}</dd>
+                  </div>
+                  <div>
+                    <dt>下一节</dt>
+                    <dd>
+                      {nextSession
+                        ? nextSession.name +
+                          " · " +
+                          formatLocalDateTime(
+                            nextSession.startTime,
+                            zone,
+                            "zh-CN",
+                          )
+                        : focusedRace.status === "completed"
+                          ? "比赛周已结束"
+                          : "暂无确认时间"}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+              <Link
+                className={styles.enter}
+                href={("/races/2026/" + focusedEventId) as Route}
+              >
+                赛事详情 <Icon name="arrow" size={17} />
+              </Link>
             </>
           )}
         </aside>
-
-        <div className={styles.scrollPrompt} aria-hidden="true">
-          <span className={styles.scrollGlyph} />
-          <p>继续滚动进入赛季数据</p>
-          <small>SEASON DATA / NEXT STAGE</small>
-        </div>
-
         <p className={styles.srInstructions}>
-          交互式 2026 F1 地球。拖动旋转，滚轮缩放，轻触或点击赛站锁定焦点，
-          Escape 取消锁定。全部 22 个赛站节点始终保留在球面上。
+          拖动旋转地球，滚轮缩放，轻触或点击赛站锁定焦点，Escape 返回全球视角。
         </p>
       </section>
-
-      <section className={styles.reservedStage} aria-label="Season data stage reserved">
-        <span>GDL / STAGE 02</span>
-        <p>SEASON DATA INTERFACE RESERVED</p>
+      <section className={styles.reservedStage} aria-label="赛季数据">
+        <Link href="/schedule">
+          赛季赛历
+          <Icon name="next" size={16} />
+        </Link>
+        <Link href="/results">
+          比赛结果
+          <Icon name="next" size={16} />
+        </Link>
+        <Link href="/standings">
+          积分榜
+          <Icon name="next" size={16} />
+        </Link>
       </section>
     </main>
   );

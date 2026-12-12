@@ -15,22 +15,43 @@ export default async function StandingsPage() {
           <h1 className={styles.title}>积分榜</h1>
           <p className={styles.lede}>当前赛季的车手与车队冠军排名。</p>
         </div>
-        <p className={`${styles.source} ${available ? "" : styles.sourceDanger}`}>{standings.sourceLabel}</p>
+        <p
+          className={`${styles.source} ${available ? "" : styles.sourceDanger}`}
+        >
+          {standings.source === "jolpica"
+            ? "Jolpica F1 · 本赛季"
+            : "Jolpica F1 · 暂不可用"}
+        </p>
       </header>
 
       {available ? (
         <section className={styles.workbench} aria-label="2026 F1 赛季积分榜">
           <section aria-labelledby="driver-ladder-title">
             <div className={styles.sheetHead}>
-              <h2 className={styles.sheetTitle} id="driver-ladder-title">车手冠军榜</h2>
+              <h2 className={styles.sheetTitle} id="driver-ladder-title">
+                车手冠军榜
+              </h2>
               <p className={styles.sheetNote}>积分相同时维持数据源返回顺序。</p>
             </div>
             <div className={styles.ladder}>
               {standings.drivers.map((driver) => (
-                <Link className={styles.ladderRow} href={driver.href} key={driver.code}>
+                <Link
+                  className={styles.ladderRow}
+                  href={driver.href}
+                  key={driver.code}
+                >
                   <span className={styles.position}>P{driver.position}</span>
-                  <div><strong>{driver.code} · {driver.name}</strong><p>{driver.team} · {driver.wins} 胜</p></div>
-                  <strong className={styles.ladderPoints}>{driver.points}</strong>
+                  <div>
+                    <strong>
+                      {driver.code} · {driver.name}
+                    </strong>
+                    <p>
+                      {driver.team} · {driver.wins} 胜
+                    </p>
+                  </div>
+                  <strong className={styles.ladderPoints}>
+                    {driver.points}
+                  </strong>
                 </Link>
               ))}
             </div>
@@ -38,14 +59,21 @@ export default async function StandingsPage() {
 
           <section aria-labelledby="constructor-ladder-title">
             <div className={styles.sheetHead}>
-              <h2 className={styles.sheetTitle} id="constructor-ladder-title">车队冠军榜</h2>
-              <p className={styles.sheetNote}>车队积分来自同一 Jolpica 当前赛季快照。</p>
+              <h2 className={styles.sheetTitle} id="constructor-ladder-title">
+                车队冠军榜
+              </h2>
+              <p className={styles.sheetNote}>
+                车队积分来自同一 Jolpica 当前赛季快照。
+              </p>
             </div>
             <div className={styles.ladder}>
               {standings.constructors.map((team) => (
                 <article className={styles.ladderRow} key={team.team}>
                   <span className={styles.position}>P{team.position}</span>
-                  <div><strong>{team.team}</strong><p>{team.drivers.join(" / ") || "车手映射待返回"}</p></div>
+                  <div>
+                    <strong>{team.team}</strong>
+                    <p>{team.drivers.join(" / ") || "车手映射待返回"}</p>
+                  </div>
                   <strong className={styles.ladderPoints}>{team.points}</strong>
                 </article>
               ))}
@@ -55,8 +83,10 @@ export default async function StandingsPage() {
       ) : (
         <section className={styles.empty}>
           <h2 className={styles.emptyTitle}>当前赛季积分源暂不可用</h2>
-          <p>请求失败时 LAPMETRY 不会回落到手填积分。稍后重新打开页面即可重新请求 Jolpica F1。</p>
-          <Link className={styles.back} href="/drivers">查看车手名录</Link>
+          <p>暂时无法获取 Jolpica F1 的车手与车队积分，请稍后再试。</p>
+          <Link className={styles.back} href="/drivers">
+            查看车手名录
+          </Link>
         </section>
       )}
     </main>

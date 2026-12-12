@@ -776,7 +776,7 @@ function RaceLabel({
             point: projected,
             viewportWidth: size.width,
             viewportHeight: size.height,
-            preferred: anchor.labelOffset,
+            preferred: compact ? [0, 22] : anchor.labelOffset,
             safeInsets,
           })
         : null;
@@ -851,6 +851,7 @@ function RaceLabel({
             : ""
         } ${offsetX < 0 ? styles.raceLabelLeft : ""}`}
         style={customStyle}
+        data-emphasis={emphasis}
         data-atlas-station-label={anchor.race.id}
         data-atlas-event-id={anchor.race.eventId ?? `${anchor.race.id}-gp-2026`}
         data-atlas-circuit-id={anchor.race.circuitId ?? anchor.race.id}
@@ -1086,7 +1087,7 @@ function RaceNode({
           />
         </mesh>
       </group>
-      {!compact ? (
+      {(!compact || (showLabel && state !== "idle")) ? (
         <RaceLabel
           anchor={anchor}
           show={showLabel}
@@ -1265,7 +1266,7 @@ function EuropeEntryNode({
               onSelect(EUROPE_ENTRY_ID);
             }}
           >
-            EUROPE SEASON <span aria-hidden="true">·</span> 9 ROUNDS
+            欧洲赛区
           </button>
         </div>
       </Html>

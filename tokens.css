@@ -1,18 +1,32 @@
-/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · genre: atmospheric · tone: technical-austere · anchor: 255 · macrostructure: Workbench Suite · design-system: design.md · designed-as-app · contrast: pass (40–41) · nav: N2 · footer: none · slop: pass (42–45) · honest: pass (46) · chrome: pass (47) · tokens: pass (48) · responsive: pass (49) · icons: pass (30) · mobile: pass (34, 49, 50–57) */
 :root {
-  --color-paper: oklch(11% 0.014 255);
-  --color-paper-2: oklch(15% 0.018 255);
-  --color-paper-3: oklch(19% 0.021 255);
-  --color-ink: oklch(94% 0.012 82);
-  --color-ink-2: oklch(78% 0.014 82);
-  --color-muted: oklch(61% 0.018 255);
-  --color-neutral: oklch(70% 0.018 255);
-  --color-rule: oklch(28% 0.022 255);
-  --color-rule-2: oklch(38% 0.026 255);
-  --color-accent: oklch(73% 0.115 78);
-  --color-accent-soft: oklch(73% 0.115 78 / 0.12);
-  --color-accent-ink: oklch(12% 0.02 78);
-  --color-focus: oklch(76% 0.13 210);
+  --color-paper: #0d0e10;
+  --color-paper-2: #17191c;
+  --color-paper-3: #202226;
+  --color-ink: #f6f6f4;
+  --color-ink-2: #c4c6ca;
+  --color-muted: #a2a5ac;
+  --color-neutral: #b5b7bc;
+  --color-rule: #2a2c30;
+  --color-rule-2: #43464b;
+  --color-accent: #ff7346;
+  --color-accent-soft: #ff734610;
+  --color-accent-ink: #190e09;
+  --color-focus: #ff956f;
+  --gutter: max(
+    clamp(1.25rem, 6vw, 6rem),
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
+  --content: min(82rem, 100% - 2 * var(--gutter));
+  --nav-height: 5rem;
+  --font-display:
+    "Archivo Variable", "PingFang SC", "Noto Sans SC Variable", sans-serif;
+  --font-body:
+    -apple-system, BlinkMacSystemFont, "Archivo Variable", "PingFang SC",
+    "Noto Sans SC Variable", sans-serif;
+  --font-outlier:
+    "SFMono-Regular", Consolas, "Liberation Mono", "PingFang SC",
+    "Noto Sans SC Variable", monospace;
   --color-cyan: oklch(77% 0.1 210);
   --color-cyan-soft: oklch(77% 0.1 210 / 0.12);
   --color-positive: oklch(76% 0.15 155);
@@ -22,9 +36,6 @@
   --color-danger: oklch(65% 0.2 28);
   --color-danger-soft: oklch(65% 0.2 28 / 0.1);
 
-  --font-display: "Arial Narrow", "Aptos Display", "Helvetica Neue", "Noto Sans SC Variable", sans-serif;
-  --font-body: Inter, "Noto Sans SC Variable", "PingFang SC", system-ui, sans-serif;
-  --font-outlier: "SFMono-Regular", Consolas, "Liberation Mono", "Noto Sans SC Variable", monospace;
   --display-weight: 700;
   --display-style: normal;
   --tracking-display: -0.035em;
@@ -48,7 +59,7 @@
   --text-lg: 1.25rem;
   --text-xl: 1.5rem;
   --text-2xl: 1.875rem;
-  --text-display-s: clamp(2rem, 4.5vw, 4.25rem);
+  --text-display-s: clamp(2rem, 3.65vw, 3.4rem);
   --text-display: clamp(2.5rem, 5.5vw, 4.5rem);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -60,7 +71,7 @@
 
   --rule-hair: 1px;
   --rule-fine: 2px;
-  --radius-control: 0.625rem;
+  --radius-control: 0.6rem;
   --radius-card: 1rem;
   --radius-feature: 1.25rem;
   --radius-pill: 999px;
@@ -69,4 +80,24 @@
 
   --z-menu: 100;
   --z-skip: 500;
+}
+
+@media (max-width: 875px) {
+  :root {
+    --nav-height: 4rem;
+    --gutter: max(
+      5.4vw,
+      1.1rem,
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --color-muted: #ddd;
+    --color-rule: #888;
+    --color-rule-2: #aaa;
+    --color-ink-2: white;
+  }
 }

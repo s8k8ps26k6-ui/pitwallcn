@@ -1,16 +1,15 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/archivo/standard.css";
 import "@fontsource-variable/noto-sans-sc/wght.css";
 import "./globals.css";
 import { SiteShell } from "@/components/site-shell";
-import { getCurrentSeasonRace } from "@/lib/atlas/race-detail";
-import { getEventTheme } from "@/lib/event-theme";
 
 const siteUrl = "https://pitwallcn.vercel.app";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#020712",
+  themeColor: "#0d0e10",
   viewportFit: "cover",
 };
 
@@ -64,13 +63,13 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const currentTheme = getEventTheme(getCurrentSeasonRace().race.race.id);
-
   return (
     <html lang="zh-CN">
       <body>
-        <a className="skip-link" href="#main-content">跳到主要内容</a>
-        <SiteShell dataTheme={currentTheme}>{children}</SiteShell>
+        <a className="skip-link" href="#main-content">
+          跳到主要内容
+        </a>
+        <SiteShell>{children}</SiteShell>
       </body>
     </html>
   );
