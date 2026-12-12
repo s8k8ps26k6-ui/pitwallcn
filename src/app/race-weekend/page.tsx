@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { UrlObject } from "url";
 import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
+import view from "@/app/race-weekend/modules.module.css";
 import { sourceLabel } from "@/lib/f1-labels";
 import { resolveSession } from "@/lib/session-selection";
 import { getLapAnalysisBySession } from "@/lib/lap-analysis-service";
@@ -73,7 +74,7 @@ export default async function RaceWeekendPage({
   const resolved = await searchParams;
   const selection = await getResultsSelectionData();
   const context = resolveSession(selection, resolved.session);
-  const { selectedSessionKey, meetingName, sessionName } = context;
+  const { selectedSessionKey } = context;
 
   const [results, raceControl, lapAnalysis, weather] = selectedSessionKey
     ? await Promise.all([
@@ -163,40 +164,23 @@ export default async function RaceWeekendPage({
       />
 
       {selectedSessionKey ? (
-        <>
-          <section className={styles.eventSummary} aria-label="复盘上下文">
-            <span>
-              大奖赛<strong>{meetingName ?? "—"}</strong>
-            </span>
-            <span>
-              赛段<strong>{sessionName ?? "—"}</strong>
-            </span>
-            <span>
-              Session ID<strong>{selectedSessionKey}</strong>
-            </span>
-            <span>
-              完整度<strong>{available}/4</strong>
-            </span>
-          </section>
-
-          <nav className={styles.moduleMap} aria-label="单站复盘模块">
-            {modules.map((module) => (
-              <Link
-                className={styles.moduleLink}
-                href={module.href}
-                key={module.title}
-              >
-                <span>
-                  <strong className={styles.moduleTitle}>{module.title}</strong>
-                  <span className={styles.moduleDescription}>
-                    {module.description}
-                  </span>
+        <nav className={view.moduleMap} aria-label="单站复盘模块">
+          {modules.map((module) => (
+            <Link
+              className={view.moduleLink}
+              href={module.href}
+              key={module.title}
+            >
+              <span>
+                <strong className={view.moduleTitle}>{module.title}</strong>
+                <span className={view.moduleDescription}>
+                  {module.description}
                 </span>
-                <span className={styles.moduleMeta}>{module.meta}</span>
-              </Link>
-            ))}
-          </nav>
-        </>
+              </span>
+              <span className={view.moduleMeta}>{module.meta}</span>
+            </Link>
+          ))}
+        </nav>
       ) : (
         <section className={styles.empty}>
           <h2 className={styles.emptyTitle}>当前没有可用于复盘的赛段</h2>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import styles from "@/app/data-pages.module.css";
+import view from "@/app/standings/standings.module.css";
 import { getDriverStandings } from "@/lib/standings-service";
 
 export const dynamic = "force-dynamic";
@@ -33,10 +34,10 @@ export default async function StandingsPage() {
               </h2>
               <p className={styles.sheetNote}>积分相同时维持数据源返回顺序。</p>
             </div>
-            <div className={styles.ladder}>
+            <div className={view.ladder}>
               {standings.drivers.map((driver) => (
                 <Link
-                  className={styles.ladderRow}
+                  className={view.ladderRow}
                   href={driver.href}
                   key={driver.code}
                 >
@@ -49,9 +50,7 @@ export default async function StandingsPage() {
                       {driver.team} · {driver.wins} 胜
                     </p>
                   </div>
-                  <strong className={styles.ladderPoints}>
-                    {driver.points}
-                  </strong>
+                  <strong className={view.ladderPoints}>{driver.points}</strong>
                 </Link>
               ))}
             </div>
@@ -66,15 +65,15 @@ export default async function StandingsPage() {
                 车队积分来自同一 Jolpica 当前赛季快照。
               </p>
             </div>
-            <div className={styles.ladder}>
+            <div className={view.ladder}>
               {standings.constructors.map((team) => (
-                <article className={styles.ladderRow} key={team.team}>
+                <article className={view.ladderRow} key={team.team}>
                   <span className={styles.position}>P{team.position}</span>
                   <div>
                     <strong>{team.team}</strong>
                     <p>{team.drivers.join(" / ") || "车手映射待返回"}</p>
                   </div>
-                  <strong className={styles.ladderPoints}>{team.points}</strong>
+                  <strong className={view.ladderPoints}>{team.points}</strong>
                 </article>
               ))}
             </div>

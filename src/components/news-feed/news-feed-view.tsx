@@ -35,7 +35,7 @@ export function NewsFeedView({
         <span>只显示可追溯来源的中文短摘要。</span>
       </header>
       {articles.length ? (
-        <section className={styles.feed} aria-label="F1 资讯">
+        <section aria-label="F1 资讯">
           {articles.map((article) => (
             <article className={styles.article} key={article.id}>
               <div className={styles.articleMeta}>

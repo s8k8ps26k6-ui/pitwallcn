@@ -37,6 +37,12 @@ export function SeasonCalendar({ races, currentEventId, phase }: Props) {
         ? "当前站"
         : "下一站";
   const sprintCount = races.filter((row) => row.race.isSprint).length;
+  const months = new Map<string, string>();
+  for (const { race, eventId } of races) {
+    if (sprint && !race.isSprint) continue;
+    const month = race.startDate.slice(5, 7);
+    if (!months.has(month)) months.set(month, eventId);
+  }
   return (
     <main className={s.page}>
       <header className={s.intro}>
@@ -76,7 +82,14 @@ export function SeasonCalendar({ races, currentEventId, phase }: Props) {
           </a>
         </div>
       </div>
-      <div className={s.list}>
+      <nav aria-label="按月份定位" className={s.months}>
+        {Array.from(months, ([month, id]) => (
+          <a href={"#race-" + id} key={month}>
+            {Number(month)}月
+          </a>
+        ))}
+      </nav>
+      <div>
         {races.map((row) => {
           const { race, eventId } = row;
           const info = raceCopy(race);
@@ -91,7 +104,12 @@ export function SeasonCalendar({ races, currentEventId, phase }: Props) {
               data-calendar-status={status}
               data-highlight={event === eventId}
               aria-label={
-                info.name + " · " + info.dates + " · " + statusLabels[status]
+                info.name +
+                " · " +
+                info.dates +
+                (race.isSprint ? " · 冲刺周末" : "") +
+                " · " +
+                statusLabels[status]
               }
             >
               <span className={s.round}>R{info.round}</span>

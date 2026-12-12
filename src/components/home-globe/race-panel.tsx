@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { UnifiedRace } from "@/lib/atlas/race-detail";
-import { getEventTheme } from "@/lib/event-theme";
+import { getVenueLight } from "@/lib/event-theme";
 import { Icon } from "../icon";
 import { CircuitOutline } from "../race-shared/circuit-outline";
 import { raceCopy, RaceFlag } from "../race-shared/race-format";
@@ -66,9 +66,7 @@ export function RacePanel({
     <aside
       id="home-race-panel"
       ref={sheetRef}
-      style={
-        { "--venue-light": getEventTheme(race.id).support } as CSSProperties
-      }
+      style={{ "--venue-light": getVenueLight(race.id) } as CSSProperties}
       inert={!compact && !panelOpen}
       className={styles.sheet}
       data-testid="race-sheet"

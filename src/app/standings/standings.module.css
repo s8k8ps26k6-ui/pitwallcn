@@ -1,0 +1,58 @@
+.ladder {
+  margin-block-start: 0;
+  border-block-start: 1px solid var(--color-rule-2);
+}
+
+.ladderRow {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  gap: var(--space-xs);
+  align-items: center;
+  padding-block: var(--space-sm);
+  border-block-end: var(--rule-hair) solid var(--color-rule);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.ladderRow p,
+.ladderRow strong {
+  margin: 0;
+}
+
+.ladderRow p {
+  margin-block-start: var(--space-3xs);
+  color: var(--color-muted);
+  font-size: 0.86rem;
+}
+
+.ladderPoints {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  color: var(--color-accent);
+}
+
+.ladderRow:focus-visible {
+  outline: var(--rule-fine) solid var(--color-focus);
+  outline-offset: var(--rule-fine);
+}
+
+.ladderRow:active {
+  transform: translateY(1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ladderRow:hover {
+    color: var(--color-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ladderRow {
+    transition-duration: 0.01ms;
+    transition-property: opacity, color, background-color;
+  }
+
+  .ladderRow:active {
+    transform: none;
+  }
+}

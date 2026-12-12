@@ -1,5 +1,4 @@
 import {
-  getGrandPrixEvents2026,
   getSeasonCalendarEntries2026,
   type GrandPrixSession,
 } from "./events-2026";
@@ -81,9 +80,6 @@ function isoAtWeekendStart(race: SeasonRace) {
 
 export function getSeasonRaces(now = new Date()): UnifiedRace[] {
   const races = getSeason2026(now);
-  const eventMap = new Map(
-    getGrandPrixEvents2026(races).map((event) => [event.eventId, event]),
-  );
   const calendarEntries = getSeasonCalendarEntries2026(races);
 
   return calendarEntries.map((entry) => {
@@ -91,7 +87,6 @@ export function getSeasonRaces(now = new Date()): UnifiedRace[] {
     if (!race) {
       throw new Error(`Missing 2026 race data for circuit ${entry.circuitId}`);
     }
-    const event = eventMap.get(entry.eventId);
 
     return {
       season: entry.season,
@@ -99,7 +94,7 @@ export function getSeasonRaces(now = new Date()): UnifiedRace[] {
       circuitId: entry.circuitId,
       race,
       circuit: getCircuitForRace(race, races),
-      sessions: event?.sessions ?? entry.sessions,
+      sessions: entry.sessions,
       source: entry.source,
     };
   });

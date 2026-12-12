@@ -42,7 +42,7 @@ export function DataSessionSelector({
         <p className={styles.sessionCurrent}>
           {sessionName ??
             (external ? "赛段 " + selectedSessionKey : "暂无可选赛段")}
-          {!unavailable && <span className={styles.sessionId}>北京时间</span>}
+          {!unavailable && <span className={styles.sessionZone}>北京时间</span>}
         </p>
       </div>
 
@@ -52,7 +52,6 @@ export function DataSessionSelector({
         method="get"
       >
         <label className={styles.fieldLabel}>
-          赛段 · 北京时间
           <select
             aria-label="赛段 · 北京时间"
             autoComplete="off"

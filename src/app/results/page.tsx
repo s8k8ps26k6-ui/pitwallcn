@@ -31,13 +31,12 @@ export default async function ResultsPage({
     ? await getResultsBySession(selectedSessionKey)
     : { rows: [], source: "openf1-waiting" as const };
 
-
   return (
     <main className={styles.page}>
       <header className={styles.pageHead}>
         <div>
           <h1 className={styles.title}>比赛结果</h1>
-          <p className={styles.lede}>查看每一节的排名、时间差和完赛状态。</p>
+          <p className={styles.lede}>排位赛、冲刺赛与正赛成绩</p>
         </div>
         <p className={styles.source}>{sourceLabel(result.source)}</p>
       </header>
@@ -59,7 +58,7 @@ export default async function ResultsPage({
               正式分类
             </h2>
             <p className={styles.sheetNote}>
-              成绩与首位差距 · 部分历史记录可能缺项
+              用时或与首位差距 · 部分历史记录可能缺项
             </p>
           </div>
           <div className={styles.mobileRows}>
@@ -98,9 +97,9 @@ export default async function ResultsPage({
                 </tr>
               </thead>
               <tbody>
-                {result.rows.map((row, index) => (
+                {result.rows.map((row) => (
                   <tr
-                    data-rank={index + 1}
+                    data-rank={row.position.replace("P", "")}
                     key={`${row.position}-${row.driver}`}
                   >
                     <td className={styles.position}>{row.position}</td>

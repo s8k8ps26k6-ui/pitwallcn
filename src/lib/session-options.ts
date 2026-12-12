@@ -29,12 +29,14 @@ export function sessionOptions(
   const options: SessionOption[] = [];
   for (const row of rows) {
     const key = Number(row.session_key);
+    const start = Date.parse(row.date_start);
     const name = row.session_name?.trim();
     if (
       !Number.isSafeInteger(key) ||
       key <= 0 ||
       !name ||
-      !(Date.parse(row.date_start) <= now)
+      !Number.isFinite(start) ||
+      start > now
     )
       continue;
     if (resultsOnly && !resultOrder.includes(name.toLowerCase())) continue;

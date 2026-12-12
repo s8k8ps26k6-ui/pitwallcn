@@ -7,31 +7,22 @@ import { HomeBrandLink } from "./home-brand-link";
 import { Icon } from "./icon";
 import s from "./site-header.module.css";
 
-const primary = [
-  ["/", "首页"],
-  ["/schedule", "赛历"],
-  ["/race-weekend", "单站复盘"],
-  ["/results", "比赛结果"],
-  ["/standings", "积分榜"],
-  ["/drivers", "车手"],
-] as const;
+const home = ["/", "首页"] as const;
+const calendar = ["/schedule", "赛历"] as const;
+const weekend = ["/race-weekend", "单站复盘"] as const;
+const results = ["/results", "比赛结果"] as const;
+const standings = ["/standings", "积分榜"] as const;
+const drivers = ["/drivers", "车手"] as const;
+
+const primary = [home, calendar, weekend, results, standings, drivers];
 const groups = [
-  [
-    "赛季",
-    [
-      primary[0],
-      primary[1],
-      ["/atlas-v2", "Atlas 地图"],
-      primary[4],
-      primary[5],
-    ],
-  ],
+  ["赛季", [home, calendar, ["/atlas-v2", "Atlas 地图"], standings, drivers]],
   [
     "比赛",
     [
       ["/live", "实时计时"],
-      primary[3],
-      primary[2],
+      results,
+      weekend,
       ["/race-control", "赛会控制"],
       ["/lap-analysis", "圈速分析"],
       ["/weather", "赛道天气"],

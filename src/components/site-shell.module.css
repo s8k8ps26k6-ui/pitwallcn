@@ -1,0 +1,12 @@
+.shell {
+  min-width: 0;
+  min-height: 100svh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+.frame {
+  width: var(--content);
+  margin: auto;
+  padding: clamp(1.6rem, 4vw, 3.5rem) 0 6rem;
+}

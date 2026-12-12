@@ -1,5 +1,6 @@
 import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
+import view from "@/app/race-control/log.module.css";
 import { sourceLabel } from "@/lib/f1-labels";
 import { resolveSession } from "@/lib/session-selection";
 import {
@@ -63,19 +64,19 @@ export default async function RaceControlPage({
               最新消息在上方。内容为 OpenF1 所记录的 Race Control 事件。
             </p>
           </div>
-          <ol className={styles.timeline}>
+          <ol className={view.timeline}>
             {feed.data.map((message, index) => (
-              <li className={styles.message} key={message.id}>
-                <div className={styles.messageTime}>
+              <li className={view.message} key={message.id}>
+                <div className={view.messageTime}>
                   <span>{message.timestamp}</span>
                   <br />
                   <span>
                     #{String(feed.data.length - index).padStart(2, "0")}
                   </span>
                 </div>
-                <article className={styles.messageBody}>
-                  <div className={styles.messageMeta}>
-                    <span className={styles.messageCategory}>
+                <article className={view.messageBody}>
+                  <div className={view.messageMeta}>
+                    <span className={view.messageCategory}>
                       {categoryName[message.category]}
                     </span>
                     {message.flag ? <span>旗语 {message.flag}</span> : null}
@@ -84,7 +85,7 @@ export default async function RaceControlPage({
                     ) : null}
                     {message.scope ? <span>{message.scope}</span> : null}
                   </div>
-                  <p className={styles.messageText}>{message.message}</p>
+                  <p className={view.messageText}>{message.message}</p>
                 </article>
               </li>
             ))}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "./icon";
 import styles from "@/app/data-pages.module.css";
+import view from "@/components/live-timing.module.css";
 import type { LiveTimingSnapshot } from "@/lib/types";
 
 export function LiveTimingTable({
@@ -9,7 +10,7 @@ export function LiveTimingTable({
   snapshot: LiveTimingSnapshot;
 }) {
   return (
-    <section className={styles.liveDeck} aria-labelledby="live-title">
+    <section className={view.liveDeck} aria-labelledby="live-title">
       <header className={styles.pageHead}>
         <div>
           <h1 className={styles.title} id="live-title">
@@ -19,14 +20,19 @@ export function LiveTimingTable({
         </div>
         <p className={styles.source}>数据源离线</p>
       </header>
-      <section className={styles.timingBoard} aria-label="计时数据">
-        <div className={styles.timingBlank}>
-          <Icon name="pulse" size={32} />
+      <section className={view.timingBoard} aria-label="计时数据">
+        <div className={view.timingColumns} aria-hidden="true">
+          <span>名次</span>
+          <span>车手</span>
+          <span>差距</span>
+          <span>最近一圈</span>
+        </div>
+        <div className={view.timingBlank}>
           <h2>计时数据源未连接</h2>
           <p>{snapshot.message} 你可以查看已有的赛段记录。</p>
         </div>
       </section>
-      <nav className={styles.liveRoutes} aria-label="已记录赛段数据">
+      <nav className={view.liveRoutes} aria-label="已记录赛段数据">
         {(
           [
             ["/results", "比赛结果", "正式排名与时间差"],
@@ -34,7 +40,7 @@ export function LiveTimingTable({
             ["/lap-analysis", "圈速分析", "最快圈、分段与轮胎使用情况"],
           ] as const
         ).map(([href, name, caption]) => (
-          <Link key={href} className={styles.liveRoute} href={href}>
+          <Link key={href} className={view.liveRoute} href={href}>
             <span>
               <strong>{name}</strong>
               <small>{caption}</small>

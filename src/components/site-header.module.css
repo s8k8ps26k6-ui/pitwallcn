@@ -2,7 +2,7 @@
   position: relative;
   z-index: var(--z-menu);
   padding-top: env(safe-area-inset-top);
-  background: var(--color-paper);
+  background: transparent;
   color: var(--color-ink);
   font-family: var(--font-body);
   container-type: inline-size;
@@ -22,7 +22,7 @@
   height: var(--nav-height);
   justify-content: space-between;
   position: relative;
-  border-bottom: 1px solid var(--color-rule);
+
   font-size: 0.91rem;
   font-weight: 500;
 }
@@ -55,8 +55,9 @@
 }
 .primary a[aria-current]::after {
   position: absolute;
-  inset: auto 8% -1px;
-  height: 2px;
+  inset: auto 15% 0.78rem;
+  height: 3px;
+  border-radius: 2px;
   content: "";
   background: var(--color-accent);
 }
@@ -157,6 +158,8 @@
     display: none;
   }
   .tools .shortcut {
+    min-width: 44px;
+    justify-content: center;
     display: flex;
   }
   .tools {

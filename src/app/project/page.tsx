@@ -1,6 +1,17 @@
 import styles from "@/app/data-pages.module.css";
+import view from "@/app/project/journal.module.css";
 
 const entries = [
+  {
+    id: "2026.12.12",
+    date: "2026-12-12",
+    title: "从地球进入比赛周",
+    items: [
+      "在地球上选站后，赛道轮廓、赛程和赛事脉搏一起更新。",
+      "桌面端可以横向浏览全部分站，手机端可以上滑展开周末赛程。",
+      "赛历支持按月份跳转，筛选冲刺周末后只显示有冲刺赛的月份。",
+    ],
+  },
   {
     id: "2026.08.26",
     date: "2026-08-26",
@@ -63,7 +74,7 @@ const entries = [
 
 export default function ProjectPage() {
   return (
-    <main className={`${styles.page} ${styles.journal}`}>
+    <main className={`${styles.page} ${view.journal}`}>
       <header className={styles.pageHead}>
         <div>
           <h1 className={styles.title}>项目记录</h1>
@@ -79,10 +90,10 @@ export default function ProjectPage() {
 
       <section aria-label="LAPMETRY 更新记录">
         {entries.map((entry) => (
-          <article className={styles.journalEntry} key={entry.id + entry.title}>
+          <article className={view.journalEntry} key={entry.id + entry.title}>
             <div>
-              <p className={styles.version}>{entry.id}</p>
-              <time className={styles.journalDate}>{entry.date}</time>
+              <p className={view.version}>{entry.id}</p>
+              <time className={view.journalDate}>{entry.date}</time>
             </div>
             <h2>{entry.title}</h2>
             <ul>
