@@ -12,7 +12,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://api.openf1.org",
+  "connect-src 'self'",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "frame-src 'none'",
@@ -20,6 +20,8 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const securityHeaders = [
+  ...(process.env.VERCEL_ENV === "preview" ? [{key:"X-Robots-Tag",value:"noindex, nofollow"}] : []),
+  {key:"Cross-Origin-Resource-Policy",value:"same-origin"},
   {
     key: "X-Content-Type-Options",
     value: "nosniff"
@@ -30,7 +32,7 @@ const securityHeaders = [
   },
   {
     key: "X-XSS-Protection",
-    value: "1; mode=block"
+    value: "0"
   },
   {
     key: "Referrer-Policy",
@@ -48,6 +50,8 @@ const securityHeaders = [
 
 const nextConfig = {
   typedRoutes: true,
+  productionBrowserSourceMaps: false,
+  poweredByHeader: false,
   async headers() {
     return [
       {

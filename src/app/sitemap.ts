@@ -5,7 +5,6 @@ const siteUrl = "https://pitwallcn-57ny.vercel.app";
 const routes = [
   "",
   "/schedule",
-  "/live",
   "/race-control",
   "/race-weekend",
   "/weather",

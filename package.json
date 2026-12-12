@@ -1,6 +1,6 @@
 {
-  "name": "grid-delta-cn",
-  "version": "0.1.0",
+  "name": "lapmetry",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
     "dev": "node scripts/next-dev.mjs",
@@ -18,7 +18,7 @@
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.6.1",
     "flag-icons": "^7.8.0",
-    "next": "15.5.19",
+    "next": "15.5.29",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "three": "^0.184.0"
@@ -32,9 +32,14 @@
     "@types/three": "^0.184.1",
     "autoprefixer": "10.4.21",
     "eslint": "9.39.4",
-    "eslint-config-next": "15.5.19",
-    "postcss": "8.5.3",
+    "eslint-config-next": "15.5.29",
+    "postcss": "8.5.35",
     "tailwindcss": "3.4.17",
     "typescript": "5.8.3"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss"
+    }
   }
 }

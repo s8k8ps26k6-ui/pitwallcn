@@ -123,20 +123,3 @@ export async function getRaceControlFeedBySession(sessionKey: number) {
     };
   }
 }
-
-export async function getRaceControlFeed() {
-  try {
-    const rows = await fetchOpenF1<OpenF1RaceControl[]>("/race_control", { session_key: "latest" });
-    return {
-      data: normalizeRaceControl(rows),
-      source: "openf1" as const,
-      sessionName: "Latest session"
-    };
-  } catch {
-    return {
-      data: [],
-      source: "openf1-error" as const,
-      sessionName: "OpenF1 unavailable"
-    };
-  }
-}

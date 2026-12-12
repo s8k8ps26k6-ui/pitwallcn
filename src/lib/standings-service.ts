@@ -67,7 +67,7 @@ const SOURCE_LABEL = "JOLPICA F1 · CURRENT SEASON";
 async function fetchStandings(path: string) {
   const response = await fetch(`https://api.jolpi.ca/ergast/f1/current/${path}/`, {
     headers: { accept: "application/json" },
-    next: { revalidate: 300 },
+    redirect: "error", next: { revalidate: 300 },
     signal: AbortSignal.timeout(9000)
   });
   if (!response.ok) throw new Error(`Jolpica standings request failed: ${response.status}`);

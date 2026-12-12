@@ -4,7 +4,6 @@ import view from "@/app/race-control/log.module.css";
 import { sourceLabel } from "@/lib/f1-labels";
 import { resolveSession } from "@/lib/session-selection";
 import {
-  getRaceControlFeed,
   getRaceControlFeedBySession,
   getRaceControlSelectionData,
 } from "@/lib/race-control-service";
@@ -33,7 +32,7 @@ export default async function RaceControlPage({
   const { selectedSessionKey } = context;
   const feed = selectedSessionKey
     ? await getRaceControlFeedBySession(selectedSessionKey)
-    : await getRaceControlFeed();
+    : { data: [], source: "openf1-waiting" as const };
 
   return (
     <main className={styles.page}>
