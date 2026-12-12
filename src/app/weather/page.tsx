@@ -3,16 +3,15 @@ import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
 import view from "@/app/weather/weather.module.css";
 import { sourceLabel } from "@/lib/f1-labels";
-import { resolveSession } from "@/lib/session-selection";
+import { resolveSession, type SessionQuery } from "@/lib/session-selection";
 import {
   getWeatherBySession,
-  getWeatherSelectionData,
 } from "@/lib/weather-service";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type WeatherSearchParams = { session?: string };
+type WeatherSearchParams = SessionQuery;
 
 export default async function WeatherPage({
   searchParams,
@@ -20,8 +19,7 @@ export default async function WeatherPage({
   searchParams: Promise<WeatherSearchParams>;
 }) {
   const resolved = await searchParams;
-  const selection = await getWeatherSelectionData();
-  const context = resolveSession(selection, resolved.session);
+  const context = await resolveSession(resolved);
   const { selectedSessionKey } = context;
   const weather = selectedSessionKey
     ? await getWeatherBySession(selectedSessionKey)

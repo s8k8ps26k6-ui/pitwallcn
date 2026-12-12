@@ -4,12 +4,11 @@ import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
 import view from "@/app/race-weekend/modules.module.css";
 import { sourceLabel } from "@/lib/f1-labels";
-import { resolveSession } from "@/lib/session-selection";
+import { resolveSession, type SessionQuery } from "@/lib/session-selection";
 import { getLapAnalysisBySession } from "@/lib/lap-analysis-service";
 import { getRaceControlFeedBySession } from "@/lib/race-control-service";
 import {
   getResultsBySession,
-  getResultsSelectionData,
 } from "@/lib/results-service";
 import { getWeatherBySession } from "@/lib/weather-service";
 
@@ -17,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const MODULE_TIMEOUT_MS = 6500;
-type RaceWeekendSearchParams = { session?: string };
+type RaceWeekendSearchParams = SessionQuery;
 type ModulePath = "/results" | "/race-control" | "/lap-analysis" | "/weather";
 
 const fallbackResults = { rows: [], source: "openf1-error" as const };
@@ -44,9 +43,10 @@ const fallbackWeather = {
 function moduleHref(
   pathname: ModulePath,
   sessionKey: number | null,
+  event?: string,
 ): UrlObject {
   return sessionKey
-    ? { pathname, query: { session: String(sessionKey) } }
+    ? { pathname, query: { event, session: String(sessionKey) } }
     : { pathname };
 }
 
@@ -72,8 +72,7 @@ export default async function RaceWeekendPage({
   searchParams: Promise<RaceWeekendSearchParams>;
 }) {
   const resolved = await searchParams;
-  const selection = await getResultsSelectionData();
-  const context = resolveSession(selection, resolved.session);
+  const context = await resolveSession(resolved, true);
   const { selectedSessionKey } = context;
 
   const [results, raceControl, lapAnalysis, weather] = selectedSessionKey
@@ -119,14 +118,14 @@ export default async function RaceWeekendPage({
         ? `${winner.driver} 位列当前分类表首位。`
         : "查看完赛顺位、车队与时间差。",
       meta: `${results.rows.length} 条记录 · ${sourceLabel(results.source)}`,
-      href: moduleHref("/results", selectedSessionKey),
+      href: moduleHref("/results", selectedSessionKey, context.eventId),
     },
     {
       title: "赛会控制",
       description:
         raceControl.data[0]?.message ?? "查看旗语、安全车、调查和官方通知。",
       meta: `${raceControl.data.length} 条消息 · ${sourceLabel(raceControl.source)}`,
-      href: moduleHref("/race-control", selectedSessionKey),
+      href: moduleHref("/race-control", selectedSessionKey, context.eventId),
     },
     {
       title: "圈速分析",
@@ -134,7 +133,7 @@ export default async function RaceWeekendPage({
         ? `${fastestLap.driver} 最快圈 ${fastestLap.bestLap}。`
         : "比较最快圈、分段、差距与 stint。",
       meta: `${lapAnalysis.rows.length} 位车手 · ${sourceLabel(lapAnalysis.source)}`,
-      href: moduleHref("/lap-analysis", selectedSessionKey),
+      href: moduleHref("/lap-analysis", selectedSessionKey, context.eventId),
     },
     {
       title: "赛道天气",
@@ -142,7 +141,7 @@ export default async function RaceWeekendPage({
         ? `最新赛道温度 ${latestWeather.trackTemperature}。`
         : "查看温度、湿度、风向和降雨采样。",
       meta: `${weather.summary.sampleCount} 条采样 · ${sourceLabel(weather.source)}`,
-      href: moduleHref("/weather", selectedSessionKey),
+      href: moduleHref("/weather", selectedSessionKey, context.eventId),
     },
   ];
 

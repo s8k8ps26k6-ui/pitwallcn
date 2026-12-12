@@ -1,16 +1,15 @@
 import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
 import { sourceLabel } from "@/lib/f1-labels";
-import { resolveSession } from "@/lib/session-selection";
+import { resolveSession, type SessionQuery } from "@/lib/session-selection";
 import {
   getLapAnalysisBySession,
-  getLapAnalysisSelectionData,
 } from "@/lib/lap-analysis-service";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type LapAnalysisSearchParams = { session?: string };
+type LapAnalysisSearchParams = SessionQuery;
 
 export default async function LapAnalysisPage({
   searchParams,
@@ -18,8 +17,7 @@ export default async function LapAnalysisPage({
   searchParams: Promise<LapAnalysisSearchParams>;
 }) {
   const resolved = await searchParams;
-  const selection = await getLapAnalysisSelectionData();
-  const context = resolveSession(selection, resolved.session);
+  const context = await resolveSession(resolved);
   const { selectedSessionKey } = context;
   const result = selectedSessionKey
     ? await getLapAnalysisBySession(selectedSessionKey)

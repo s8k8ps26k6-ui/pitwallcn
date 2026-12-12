@@ -1,16 +1,15 @@
 import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
 import { sourceLabel } from "@/lib/f1-labels";
-import { resolveSession } from "@/lib/session-selection";
+import { resolveSession, type SessionQuery } from "@/lib/session-selection";
 import {
   getResultsBySession,
-  getResultsSelectionData,
 } from "@/lib/results-service";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type ResultsSearchParams = { session?: string };
+type ResultsSearchParams = SessionQuery;
 
 function statusClass(status: string) {
   if (status === "完赛") return styles.status;
@@ -24,8 +23,7 @@ export default async function ResultsPage({
   searchParams: Promise<ResultsSearchParams>;
 }) {
   const resolved = await searchParams;
-  const selection = await getResultsSelectionData();
-  const context = resolveSession(selection, resolved.session);
+  const context = await resolveSession(resolved, true);
   const { selectedSessionKey } = context;
   const result = selectedSessionKey
     ? await getResultsBySession(selectedSessionKey)

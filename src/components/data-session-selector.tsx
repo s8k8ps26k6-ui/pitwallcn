@@ -16,7 +16,7 @@ export function DataSessionSelector({
 }: {
   action: string;
   anchor: string;
-  context: ReturnType<typeof resolveSession>;
+  context: Awaited<ReturnType<typeof resolveSession>>;
   submitLabel: string;
 }) {
   const {
@@ -26,8 +26,8 @@ export function DataSessionSelector({
     meetingName,
     sessionName,
   } = context;
-  const external = selectedSessionKey && !selectedMeeting;
-  const unavailable = !meetings.length && !external;
+  const event = context.scoped ? context.eventId : undefined;
+  const unavailable = !meetings.length;
 
   return (
     <section
@@ -37,11 +37,11 @@ export function DataSessionSelector({
     >
       <div>
         <h2 className={styles.sessionTitle} id={`${anchor}-title`}>
-          {meetingName ?? (external ? "历史赛段" : "选择赛段")}
+          {meetingName ?? "选择赛段"}
         </h2>
         <p className={styles.sessionCurrent}>
           {sessionName ??
-            (external ? "赛段 " + selectedSessionKey : "暂无可选赛段")}
+            context.reason}
           {!unavailable && <span className={styles.sessionZone}>北京时间</span>}
         </p>
       </div>
@@ -51,6 +51,7 @@ export function DataSessionSelector({
         className={styles.selectorForm}
         method="get"
       >
+        {event && <input type="hidden" name="event" value={event} />}
         <label className={styles.fieldLabel}>
           <select
             aria-label="赛段 · 北京时间"
@@ -60,11 +61,7 @@ export function DataSessionSelector({
             name="session"
             disabled={unavailable}
           >
-            {external && (
-              <option value={selectedSessionKey}>
-                赛段 {selectedSessionKey}
-              </option>
-            )}
+
             {!selectedSessionKey ? (
               <option value="">暂无可选赛段</option>
             ) : null}
@@ -88,6 +85,13 @@ export function DataSessionSelector({
         </button>
       </form>
 
+      <nav className={styles.eventNav} aria-label="本站数据">
+        {context.eventId && <Link href={`/races/2026/${context.eventId}`}>赛事详情</Link>}
+        {selectedSessionKey && ([["/results","成绩"],["/race-control","赛控"],["/lap-analysis","圈速"],["/weather","天气"]] as const).map(([pathname,label]) =>
+          <Link key={pathname} prefetch={false} aria-current={pathname === action ? "page" : undefined}
+            href={{pathname,query:{event:context.eventId,session:selectedSessionKey}}}>{label}</Link>)}
+        <Link href="/schedule">换站</Link>
+      </nav>
       {selectedMeeting?.sessions.length ? (
         <nav
           className={styles.quickNav}
@@ -102,7 +106,7 @@ export function DataSessionSelector({
                 className={`${styles.quickLink} ${active ? styles.quickLinkActive : ""}`}
                 href={{
                   pathname: action,
-                  query: { session: session.sessionKey },
+                  query: { event, session: session.sessionKey },
                   hash: anchor,
                 }}
                 key={session.sessionKey}

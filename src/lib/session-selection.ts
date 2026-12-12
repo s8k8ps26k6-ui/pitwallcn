@@ -1,105 +1,67 @@
+import { getSeasonRaces } from "./atlas/race-detail";
+import { getLocalCalendarEntry } from "./atlas/events-2026";
+import { belongsToEvent, eventSource, type SourceSession } from "./event-source";
 import { fetchOpenF1 } from "./openf1-client";
-import { translateMeetingName, translateSessionName } from "./f1-labels";
-import {
-  sessionOptions,
-  type MeetingOption,
-  type SessionRecord,
-} from "./session-options";
+import { validKey } from "./openf1-validation";
+import { translateSessionName } from "./f1-labels";
+import { sessionOptions, type MeetingOption } from "./session-options";
 
-type MeetingRecord = {
-  meeting_key: number;
-  meeting_name: string;
-  location: string;
-  country_name: string;
-  date_start: string;
-};
+export type SessionQuery = { event?: string | string[]; session?: string | string[] };
 
-type Policy = { limit: number; resultsOnly?: boolean };
-
-export async function loadSessionSelection({
-  limit,
-  resultsOnly = false,
-}: Policy) {
+export async function resolveSession(query: SessionQuery, resultsOnly = false) {
   const now = Date.now();
-  const currentYear = new Date(now).getUTCFullYear();
-  const options = resultsOnly ? { timeoutMs: 12000 } : undefined;
+  const events = getSeasonRaces(new Date(now));
+  const target = events.find(e => e.eventId === query.event);
+  const scoped = query.event !== undefined;
+  const explicit = query.session !== undefined;
+  const key = validKey(query.session) ? Number(query.session) : null;
+  const invalid = (scoped && !target) || (explicit && !key);
   const meetings: MeetingOption[] = [];
+  let failed = false;
+  const title = (entry: typeof events[number]) =>
+    getLocalCalendarEntry(entry.race)?.raceName ?? entry.race.name;
 
-  async function loadMeeting(
-    row: MeetingRecord,
-  ): Promise<MeetingOption | null> {
+  if (!invalid) {
     try {
-      const records = await fetchOpenF1<SessionRecord[]>(
-        "/sessions",
-        { meeting_key: row.meeting_key },
-        options,
-      );
-      const sessions = sessionOptions(records, now, resultsOnly);
-      if (!sessions.length) return null;
-      return {
-        meetingKey: row.meeting_key,
-        meetingName: row.meeting_name,
-        location: row.location,
-        country: row.country_name,
-        sessions,
-      };
-    } catch {
-      // One unavailable event must not discard other usable meetings.
-      return null;
-    }
-  }
-
-  // OpenF1 coverage starts in 2023. Bound the number of parallel requests per year.
-  for (
-    let year = currentYear;
-    year >= Math.max(2023, currentYear - 2) && meetings.length < limit;
-    year--
-  ) {
-    try {
-      const rows = await fetchOpenF1<MeetingRecord[]>(
-        "/meetings",
-        { year },
-        options,
-      );
-      const recent = rows
-        .filter((row) => Date.parse(row.date_start) <= now)
-        .sort((a, b) => Date.parse(b.date_start) - Date.parse(a.date_start))
-        .slice(0, limit - meetings.length);
-      for (const meeting of await Promise.all(recent.map(loadMeeting))) {
-        if (meeting) meetings.push(meeting);
+      const source = target && eventSource(target.eventId);
+      // One catalogue call per view. A legacy session link can predate the local calendar.
+      const rows = await fetchOpenF1<SourceSession[]>("/sessions",
+        source ? {meeting_key: source.meetingKey} : key ? {session_key: key} : {year: 2026});
+      for (const entry of target ? [target] : events.reverse()) {
+        const matching = rows.filter(row => belongsToEvent(row, entry.eventId));
+        const sessions = sessionOptions(matching, now, resultsOnly && !explicit);
+        if (!sessions.length) continue;
+        meetings.push({
+          eventId: entry.eventId,
+          meetingKey: matching[0].meeting_key,
+          meetingName: title(entry),
+          location: entry.race.city,
+          country: entry.race.country,
+          sessions,
+        });
+      }
+      if (!scoped && key && rows.length === 1 && !meetings.length) {
+        const row = rows[0];
+        const sessions = sessionOptions(rows, now, false);
+        if (row.year >= 2023 && row.year < 2026 && !row.is_cancelled && sessions.length) {
+          meetings.push({ meetingKey: row.meeting_key, meetingName: row.year + " · " + row.location,
+            location: row.location, country: row.country_name, sessions });
+        }
       }
     } catch {
-      // Keep earlier seasons accessible if one year cannot be fetched.
-      continue;
+      failed = true;
     }
   }
+  const wanted = explicit ? key : meetings[0]?.sessions[0]?.sessionKey;
+  const selectedMeeting = meetings.find(m => m.sessions.some(s => s.sessionKey === wanted));
+  const session = selectedMeeting?.sessions.find(s => s.sessionKey === wanted);
   return {
-    meetings,
-    defaultSessionKey: meetings[0]?.sessions[0]?.sessionKey ?? null,
-  };
-}
-
-/** A deep link can target a session older than the selector's recent window. */
-export function resolveSession(
-  selection: Awaited<ReturnType<typeof loadSessionSelection>>,
-  query?: string,
-) {
-  const key = Number(query);
-  const selectedSessionKey =
-    Number.isSafeInteger(key) && key > 0 ? key : selection.defaultSessionKey;
-  const selectedMeeting = selection.meetings.find((meeting) =>
-    meeting.sessions.some((s) => s.sessionKey === selectedSessionKey),
-  );
-  const session = selectedMeeting?.sessions.find(
-    (s) => s.sessionKey === selectedSessionKey,
-  );
-  return {
-    meetings: selection.meetings,
-    selectedSessionKey,
-    selectedMeeting,
-    meetingName: selectedMeeting
-      ? translateMeetingName(selectedMeeting.meetingName)
-      : null,
+    meetings, selectedMeeting, selectedSessionKey: session?.sessionKey ?? null,
+    eventId: target?.eventId ?? selectedMeeting?.eventId,
+    scoped: scoped || explicit,
+    meetingName: target ? title(target) : selectedMeeting?.meetingName,
     sessionName: session ? translateSessionName(session.sessionName) : null,
+    reason: invalid ? "无效赛事或赛段链接" : failed ? "暂时无法获取 OpenF1 赛段" :
+      explicit && !session ? "本站没有可用的对应赛段" : "暂无可选赛段",
   };
 }

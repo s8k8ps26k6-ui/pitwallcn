@@ -1,4 +1,3 @@
-import { loadSessionSelection } from "./session-selection";
 import { fetchOpenF1 } from "@/lib/openf1-client";
 
 type OpenF1SessionResult = {
@@ -147,10 +146,6 @@ function sortResultsRows(a: ResultsRow, b: ResultsRow) {
 
   if (positionDiff !== 0) return positionDiff;
   return a.driverNumber - b.driverNumber;
-}
-
-export function getResultsSelectionData() {
-  return loadSessionSelection({ limit: 5, resultsOnly: true });
 }
 
 export async function getResultsBySession(sessionKey: number) {

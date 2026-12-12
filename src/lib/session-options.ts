@@ -5,6 +5,7 @@ export type SessionOption = {
 };
 
 export type MeetingOption = {
+  eventId?: string;
   meetingKey: number;
   meetingName: string;
   location: string;

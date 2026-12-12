@@ -2,17 +2,16 @@ import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
 import view from "@/app/race-control/log.module.css";
 import { sourceLabel } from "@/lib/f1-labels";
-import { resolveSession } from "@/lib/session-selection";
+import { resolveSession, type SessionQuery } from "@/lib/session-selection";
 import {
   getRaceControlFeedBySession,
-  getRaceControlSelectionData,
 } from "@/lib/race-control-service";
 import type { RaceControlMessage } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-type RaceControlSearchParams = { session?: string };
+type RaceControlSearchParams = SessionQuery;
 
 const categoryName: Record<RaceControlMessage["category"], string> = {
   FLAG: "旗语",
@@ -27,8 +26,7 @@ export default async function RaceControlPage({
   searchParams: Promise<RaceControlSearchParams>;
 }) {
   const resolved = await searchParams;
-  const selection = await getRaceControlSelectionData();
-  const context = resolveSession(selection, resolved.session);
+  const context = await resolveSession(resolved);
   const { selectedSessionKey } = context;
   const feed = selectedSessionKey
     ? await getRaceControlFeedBySession(selectedSessionKey)

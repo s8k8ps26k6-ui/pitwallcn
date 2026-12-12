@@ -1,4 +1,3 @@
-import { loadSessionSelection } from "./session-selection";
 import { fetchOpenF1 } from "@/lib/openf1-client";
 import type { RaceControlMessage } from "@/lib/types";
 
@@ -101,10 +100,6 @@ function normalizeRaceControl(rows: OpenF1RaceControl[]): RaceControlMessage[] {
       scope: row.scope,
       message: translateRaceControlMessage(row.message ?? "Race control message")
     }));
-}
-
-export function getRaceControlSelectionData() {
-  return loadSessionSelection({ limit: 4 });
 }
 
 export async function getRaceControlFeedBySession(sessionKey: number) {

@@ -1,4 +1,3 @@
-import { loadSessionSelection } from "./session-selection";
 import { fetchOpenF1 } from "@/lib/openf1-client";
 
 type OpenF1Weather = {
@@ -139,10 +138,6 @@ function buildWeatherSummary(points: WeatherPoint[]): WeatherSummary {
     maxWindSpeed: formatNumber(maxWind, " m/s"),
     rainySamples: points.filter((point) => point.rainfall).length
   };
-}
-
-export function getWeatherSelectionData() {
-  return loadSessionSelection({ limit: 8 });
 }
 
 export async function getWeatherBySession(sessionKey: number) {

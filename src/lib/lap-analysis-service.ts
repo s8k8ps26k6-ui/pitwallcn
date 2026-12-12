@@ -1,4 +1,3 @@
-import { loadSessionSelection } from "./session-selection";
 import { fetchOpenF1 } from "@/lib/openf1-client";
 
 type OpenF1Lap = {
@@ -128,10 +127,6 @@ function buildDriverNameMap(drivers: OpenF1Driver[]) {
 
 function getDriverName(driverNumber: number, driverNames: Map<number, string>) {
   return driverNames.get(driverNumber) ?? fallbackDriverNames[driverNumber] ?? "DRIVER";
-}
-
-export function getLapAnalysisSelectionData() {
-  return loadSessionSelection({ limit: 4 });
 }
 
 export async function getLapAnalysisBySession(sessionKey: number) {
