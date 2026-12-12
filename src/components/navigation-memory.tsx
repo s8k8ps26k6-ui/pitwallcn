@@ -9,7 +9,7 @@ type NavigationSnapshot = {
   savedAt: number;
 };
 
-const sourceKey = (href: string) => `gd:navigation-source:${href}`;
+let pendingDestination: string | null = null;
 const scrollKey = (href: string) => `gd:navigation-scroll:${href}`;
 
 function currentHref() {
@@ -24,10 +24,33 @@ function safeWrite(key: string, value: NavigationSnapshot) {
   }
 }
 
-/**
- * Stores only in-session navigation context. It deliberately does not own
- * browser history; normal back/forward stays authoritative whenever available.
- */
+/** Track both normal links and router.push transitions such as race tabs. */
+export function rememberNavigation(href: string) {
+  const destination = new URL(href, window.location.href);
+  if (destination.origin !== window.location.origin) return;
+  const from = currentHref();
+  const to = destination.pathname + destination.search;
+  if (to === window.location.pathname + window.location.search) return;
+
+  pendingDestination = to;
+  safeWrite(scrollKey(from), {
+    href: from,
+    scrollY: window.scrollY,
+    savedAt: Date.now(),
+  });
+}
+
+/** A new visit to the same URL must not inherit another entry's back target. */
+export function hasNavigationSource() {
+  const current = window.location.pathname + window.location.search;
+  const { history } = window;
+  if (pendingDestination === current) {
+    pendingDestination = null;
+    history.replaceState({ ...history.state, lapmetryBack: current }, "");
+  }
+  return history.length > 1 && history.state?.lapmetryBack === current;
+}
+
 export function NavigationMemory() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -70,42 +93,25 @@ export function NavigationMemory() {
         return;
       }
 
-      const target = event.target instanceof Element
-        ? event.target.closest<HTMLAnchorElement>("a[href]")
-        : null;
+      const target =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>("a[href]")
+          : null;
       if (!target || target.target || target.hasAttribute("download")) return;
 
-      const destination = new URL(target.href, window.location.href);
-      if (destination.origin !== window.location.origin) return;
-
-      const from = currentHref();
-      const to = `${destination.pathname}${destination.search}${destination.hash}`;
-      if (from === to) return;
-
-      const snapshot: NavigationSnapshot = {
-        href: from,
-        scrollY: window.scrollY,
-        savedAt: Date.now(),
-      };
-      safeWrite(sourceKey(to), snapshot);
-      safeWrite(scrollKey(from), snapshot);
+      rememberNavigation(target.href);
     };
 
+    const restoreEntry = (event: PopStateEvent) => {
+      pendingDestination = event.state?.lapmetryBack ?? null;
+    };
+    window.addEventListener("popstate", restoreEntry);
     window.addEventListener("click", captureNavigation, true);
-    return () => window.removeEventListener("click", captureNavigation, true);
+    return () => {
+      window.removeEventListener("popstate", restoreEntry);
+      window.removeEventListener("click", captureNavigation, true);
+    };
   }, []);
 
   return null;
-}
-
-export function readNavigationSource(href: string) {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem(sourceKey(href));
-    if (!raw) return null;
-    const snapshot = JSON.parse(raw) as NavigationSnapshot;
-    return snapshot.href.startsWith("/") ? snapshot : null;
-  } catch {
-    return null;
-  }
 }

@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { readNavigationSource } from "./navigation-memory";
+import { hasNavigationSource } from "./navigation-memory";
 
 type BackNavigationProps = {
   fallbackHref: Route;
@@ -24,20 +24,26 @@ export function BackNavigation({
   const [hasSource, setHasSource] = useState(false);
 
   useEffect(() => {
-    setHasSource(Boolean(readNavigationSource(current)));
+    setHasSource(hasNavigationSource());
   }, [current]);
 
   const handleBack = () => {
-    const source = readNavigationSource(current);
-    if (source && window.history.length > 1) {
+    // Next can replace history.state again after restoring a streamed route.
+    // Use the same entry decision as the label.
+    if (hasSource) {
       router.back();
       return;
     }
-    router.push(fallbackHref);
+    router.replace(fallbackHref);
   };
 
   return (
-    <button data-back-navigation type="button" className={className} onClick={handleBack}>
+    <button
+      data-back-navigation
+      type="button"
+      className={className}
+      onClick={handleBack}
+    >
       <span aria-hidden="true">←</span> {hasSource ? "返回上页" : fallbackLabel}
     </button>
   );

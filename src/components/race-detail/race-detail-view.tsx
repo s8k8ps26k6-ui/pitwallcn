@@ -1,9 +1,11 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFavorites } from "../race-shared/use-favorites";
 import { useState, type ReactNode } from "react";
+import { rememberNavigation } from "../navigation-memory";
 import { BackNavigation } from "../back-navigation";
 import { RaceOutlookPanel } from "../race-outlook/race-outlook-panel";
 import { RaceHero } from "../race-overview/race-hero";
@@ -89,9 +91,11 @@ export function RaceDetailView({
         : "overview";
   const path = `/races/2026/${race.eventId}` as const;
   function setSection(next: Section) {
-    router.push(next === "overview" ? path : `${path}?section=${next}`, {
-      scroll: false,
-    });
+    if (next === section && !recap) return;
+    const href =
+      next === "overview" ? path : (`${path}?section=${next}` as const);
+    rememberNavigation(href);
+    router.push(href, { scroll: false });
   }
   const info = raceCopy(race.race);
   const zone =
@@ -108,8 +112,10 @@ export function RaceDetailView({
     <main className={s.page}>
       <BackNavigation
         className={s.back}
-        fallbackHref={`/schedule?event=${race.eventId}`}
-        fallbackLabel="返回赛历"
+        fallbackHref={
+          section === "overview" ? `/?station=${race.race.id}` : (path as Route)
+        }
+        fallbackLabel={section === "overview" ? "返回赛事地球" : "返回赛事概览"}
       />
       <RaceHero
         race={race}

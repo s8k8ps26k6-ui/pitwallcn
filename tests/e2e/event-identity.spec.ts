@@ -66,6 +66,8 @@ test("calendar favorite hit area cannot obscure a track", async ({ page }) => {
   await page.goto("/schedule");
   const row = page.locator("#race-japan-gp-2026");
   const star = page.getByRole("button", { name: "收藏赛事 · 日本大奖赛" });
+  await expect(row.locator("svg")).toBeVisible();
+  await expect(star).toBeVisible();
   const track = await row.locator("svg").boundingBox();
   const target = await star.boundingBox();
   expect(target!.width).toBeGreaterThanOrEqual(44);
