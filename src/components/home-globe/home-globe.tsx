@@ -150,6 +150,7 @@ export function GlobeHomepage({
   const navigate = (nextMode: AtlasViewMode) => {
     setHoveredId(null);
     if (nextMode === "global") setFocusVersion((v) => v + 1);
+    if (nextMode === "station-focus") setSelectedId(race.id);
     saveView(race.id, nextMode);
     setMode(nextMode);
     setNavigation((v) => v + 1);

@@ -16,3 +16,9 @@ test("reject wrong season, circuit, meeting and cancellation", () => {
     assert.equal(belongsToEvent({...row,...change},"japan-gp-2026"),false);
   }
 });
+test("weekend boundaries follow the circuit local date", () => {
+  const status = (time,id) => getSeason2026(new Date(time)).find(r => r.id === id).status;
+  assert.equal(status("2026-11-22T06:59Z","las-vegas"),"current");
+  assert.equal(status("2026-11-22T08:00Z","las-vegas"),"completed");
+  assert.equal(status("2026-03-29T15:00Z","japan"),"completed");
+});

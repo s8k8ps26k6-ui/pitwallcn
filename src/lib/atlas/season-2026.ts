@@ -24,6 +24,7 @@ export type SeasonRace = {
   name: string;
   country: string;
   city: string;
+  timeZone: string;
   circuitName: string;
   latitude: number;
   longitude: number;
@@ -57,6 +58,7 @@ export const SEASON_2026_SOURCES = {
 const RACE_DEFINITIONS = [
   {
     id: "australia",
+    timeZone: "Australia/Melbourne",
     round: 1,
     name: "Australian Grand Prix",
     country: "Australia",
@@ -71,6 +73,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "china",
+    timeZone: "Asia/Shanghai",
     round: 2,
     name: "Chinese Grand Prix",
     country: "China",
@@ -85,6 +88,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "japan",
+    timeZone: "Asia/Tokyo",
     round: 3,
     name: "Japanese Grand Prix",
     country: "Japan",
@@ -99,6 +103,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "miami",
+    timeZone: "America/New_York",
     round: 4,
     name: "Miami Grand Prix",
     country: "United States",
@@ -113,6 +118,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "canada",
+    timeZone: "America/Toronto",
     round: 5,
     name: "Canadian Grand Prix",
     country: "Canada",
@@ -127,6 +133,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "monaco",
+    timeZone: "Europe/Monaco",
     round: 6,
     name: "Monaco Grand Prix",
     country: "Monaco",
@@ -141,6 +148,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "barcelona-catalunya",
+    timeZone: "Europe/Madrid",
     round: 7,
     name: "Barcelona-Catalunya Grand Prix",
     country: "Spain",
@@ -155,6 +163,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "austria",
+    timeZone: "Europe/Vienna",
     round: 8,
     name: "Austrian Grand Prix",
     country: "Austria",
@@ -169,6 +178,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "great-britain",
+    timeZone: "Europe/London",
     round: 9,
     name: "British Grand Prix",
     country: "United Kingdom",
@@ -183,6 +193,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "belgium",
+    timeZone: "Europe/Brussels",
     round: 10,
     name: "Belgian Grand Prix",
     country: "Belgium",
@@ -197,6 +208,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "hungary",
+    timeZone: "Europe/Budapest",
     round: 11,
     name: "Hungarian Grand Prix",
     country: "Hungary",
@@ -211,6 +223,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "netherlands",
+    timeZone: "Europe/Amsterdam",
     round: 12,
     name: "Dutch Grand Prix",
     country: "Netherlands",
@@ -225,6 +238,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "italy",
+    timeZone: "Europe/Rome",
     round: 13,
     name: "Italian Grand Prix",
     country: "Italy",
@@ -239,6 +253,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "madrid",
+    timeZone: "Europe/Madrid",
     round: 14,
     name: "Spanish Grand Prix",
     country: "Spain",
@@ -253,6 +268,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "azerbaijan",
+    timeZone: "Asia/Baku",
     round: 15,
     name: "Azerbaijan Grand Prix",
     country: "Azerbaijan",
@@ -267,6 +283,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "singapore",
+    timeZone: "Asia/Singapore",
     round: 16,
     name: "Singapore Grand Prix",
     country: "Singapore",
@@ -281,6 +298,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "united-states",
+    timeZone: "America/Chicago",
     round: 17,
     name: "United States Grand Prix",
     country: "United States",
@@ -295,6 +313,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "mexico",
+    timeZone: "America/Mexico_City",
     round: 18,
     name: "Mexico City Grand Prix",
     country: "Mexico",
@@ -309,6 +328,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "sao-paulo",
+    timeZone: "America/Sao_Paulo",
     round: 19,
     name: "São Paulo Grand Prix",
     country: "Brazil",
@@ -323,6 +343,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "las-vegas",
+    timeZone: "America/Los_Angeles",
     round: 20,
     name: "Las Vegas Grand Prix",
     country: "United States",
@@ -337,6 +358,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "qatar",
+    timeZone: "Asia/Qatar",
     round: 21,
     name: "Qatar Grand Prix",
     country: "Qatar",
@@ -351,6 +373,7 @@ const RACE_DEFINITIONS = [
   },
   {
     id: "abu-dhabi",
+    timeZone: "Asia/Dubai",
     round: 22,
     name: "Abu Dhabi Grand Prix",
     country: "United Arab Emirates",
@@ -365,25 +388,27 @@ const RACE_DEFINITIONS = [
   },
 ] as const satisfies readonly RaceDefinition[];
 
-function startOfRaceWeekend(startDate: string) {
-  return Date.parse(`${startDate}T00:00:00.000Z`);
-}
-
-function endOfRaceWeekend(endDate: string) {
-  return Date.parse(`${endDate}T23:59:59.999Z`);
+// Compare local civil days; a Las Vegas Saturday extends into Sunday UTC.
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+function localDate(now: Date, zone: string) {
+  let format = dateFormats.get(zone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("sv-SE", { timeZone: zone, year:"numeric", month:"2-digit", day:"2-digit" });
+    dateFormats.set(zone,format);
+  }
+  return format.format(now);
 }
 
 function getSelectionDefinition(now: Date) {
-  const timestamp = now.getTime();
   const activeRace = RACE_DEFINITIONS.find(
     (race) =>
-      startOfRaceWeekend(race.startDate) <= timestamp &&
-      endOfRaceWeekend(race.endDate) >= timestamp,
+      race.startDate <= localDate(now,race.timeZone) &&
+      race.endDate >= localDate(now,race.timeZone),
   );
   if (activeRace) return { phase: "current" as const, race: activeRace };
 
   const nextRace = RACE_DEFINITIONS.find(
-    (race) => startOfRaceWeekend(race.startDate) > timestamp,
+    (race) => race.startDate > localDate(now,race.timeZone),
   );
   if (nextRace) return { phase: "next" as const, race: nextRace };
 
@@ -408,14 +433,13 @@ export function getSeasonRaceSelection2026(
 
 export function getSeason2026(now = new Date()): SeasonRace[] {
   const selection = getSelectionDefinition(now);
-  const timestamp = now.getTime();
 
   return RACE_DEFINITIONS.map((race) => ({
     ...race,
     eventId: `${race.id}-gp-2026`,
     circuitId: race.id,
     status:
-      endOfRaceWeekend(race.endDate) < timestamp
+      race.endDate < localDate(now,race.timeZone)
         ? "completed"
         : selection.phase !== "off-season" && race.id === selection.race.id
           ? "current"

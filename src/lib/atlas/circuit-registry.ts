@@ -35,37 +35,36 @@ export type CircuitRegistryEntry = {
 type CircuitOverride = Partial<
   Pick<
     CircuitRegistryEntry,
-    "aliases" | "timeZone" | "outline" | "lengthKm" | "laps" | "status"
+    "aliases" | "outline" | "lengthKm" | "laps" | "status"
   >
 >;
 
 const CIRCUIT_OVERRIDES: Record<string, CircuitOverride> = {
-  australia: { timeZone: "Australia/Melbourne", lengthKm: 5.278, laps: 58 },
-  china: { timeZone: "Asia/Shanghai", lengthKm: 5.451, laps: 56 },
-  japan: { timeZone: "Asia/Tokyo", lengthKm: 5.807, laps: 53 },
-  miami: { timeZone: "America/New_York", lengthKm: 5.412, laps: 57 },
-  canada: { timeZone: "America/Toronto", lengthKm: 4.361, laps: 70 },
-  monaco: { timeZone: "Europe/Monaco", lengthKm: 3.337, laps: 78 },
+  australia: { lengthKm: 5.278, laps: 58 },
+  china: { lengthKm: 5.451, laps: 56 },
+  japan: { lengthKm: 5.807, laps: 53 },
+  miami: { lengthKm: 5.412, laps: 57 },
+  canada: { lengthKm: 4.361, laps: 70 },
+  monaco: { lengthKm: 3.337, laps: 78 },
   "barcelona-catalunya": {
-    timeZone: "Europe/Madrid",
     lengthKm: 4.657,
     laps: 66,
   },
-  austria: { timeZone: "Europe/Vienna", lengthKm: 4.318, laps: 71 },
-  "great-britain": { timeZone: "Europe/London", lengthKm: 5.891, laps: 52 },
-  belgium: { timeZone: "Europe/Brussels", lengthKm: 7.004, laps: 44 },
-  hungary: { timeZone: "Europe/Budapest", lengthKm: 4.381, laps: 70 },
-  netherlands: { timeZone: "Europe/Amsterdam", lengthKm: 4.259, laps: 72 },
-  italy: { timeZone: "Europe/Rome", lengthKm: 5.793, laps: 53 },
-  madrid: { timeZone: "Europe/Madrid" },
-  azerbaijan: { timeZone: "Asia/Baku", lengthKm: 6.003, laps: 51 },
-  singapore: { timeZone: "Asia/Singapore", lengthKm: 4.94, laps: 62 },
-  "united-states": { timeZone: "America/Chicago", lengthKm: 5.513, laps: 56 },
-  mexico: { timeZone: "America/Mexico_City", lengthKm: 4.304, laps: 71 },
-  "sao-paulo": { timeZone: "America/Sao_Paulo", lengthKm: 4.309, laps: 71 },
-  "las-vegas": { timeZone: "America/Los_Angeles", lengthKm: 6.201, laps: 50 },
-  qatar: { timeZone: "Asia/Qatar", lengthKm: 5.419, laps: 57 },
-  "abu-dhabi": { timeZone: "Asia/Abu_Dhabi", lengthKm: 5.281, laps: 58 },
+  austria: { lengthKm: 4.318, laps: 71 },
+  "great-britain": { lengthKm: 5.891, laps: 52 },
+  belgium: { lengthKm: 7.004, laps: 44 },
+  hungary: { lengthKm: 4.381, laps: 70 },
+  netherlands: { lengthKm: 4.259, laps: 72 },
+  italy: { lengthKm: 5.793, laps: 53 },
+  madrid: { },
+  azerbaijan: { lengthKm: 6.003, laps: 51 },
+  singapore: { lengthKm: 4.94, laps: 62 },
+  "united-states": { lengthKm: 5.513, laps: 56 },
+  mexico: { lengthKm: 4.304, laps: 71 },
+  "sao-paulo": { lengthKm: 4.309, laps: 71 },
+  "las-vegas": { lengthKm: 6.201, laps: 50 },
+  qatar: { lengthKm: 5.419, laps: 57 },
+  "abu-dhabi": { lengthKm: 5.281, laps: 58 },
 };
 
 function createCircuitEntry(race: SeasonRace): CircuitRegistryEntry {
@@ -79,7 +78,7 @@ function createCircuitEntry(race: SeasonRace): CircuitRegistryEntry {
     region: race.region,
     latitude: race.latitude,
     longitude: race.longitude,
-    timeZone: override.timeZone ?? "UTC",
+    timeZone: race.timeZone,
     outline: override.outline ?? CIRCUIT_OUTLINES_2026[race.id],
     lengthKm: override.lengthKm,
     laps: override.laps,

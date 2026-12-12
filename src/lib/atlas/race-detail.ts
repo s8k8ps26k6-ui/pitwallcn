@@ -2,7 +2,7 @@ import {
   getSeasonCalendarEntries2026,
   type GrandPrixSession,
 } from "./events-2026";
-import { getCircuitForRace, type CircuitRegistryEntry } from "./circuit-registry";
+import { getCircuitRegistry2026, type CircuitRegistryEntry } from "./circuit-registry";
 import {
   getSeason2026,
   getSeasonRaceSelection2026,
@@ -82,6 +82,7 @@ export function getSeasonRaces(now = new Date()): UnifiedRace[] {
   const races = getSeason2026(now);
   const calendarEntries = getSeasonCalendarEntries2026(races);
 
+  const circuits = new Map(getCircuitRegistry2026(races).map(c => [c.id,c]));
   return calendarEntries.map((entry) => {
     const race = races.find((candidate) => candidate.id === entry.circuitId);
     if (!race) {
@@ -93,7 +94,7 @@ export function getSeasonRaces(now = new Date()): UnifiedRace[] {
       eventId: entry.eventId,
       circuitId: entry.circuitId,
       race,
-      circuit: getCircuitForRace(race, races),
+      circuit: circuits.get(entry.circuitId),
       sessions: entry.sessions,
       source: entry.source,
     };
