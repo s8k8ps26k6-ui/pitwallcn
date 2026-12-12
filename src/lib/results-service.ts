@@ -1,23 +1,5 @@
+import { loadSessionSelection } from "./session-selection";
 import { fetchOpenF1 } from "@/lib/openf1-client";
-
-const MAX_SELECTOR_MEETINGS = 5;
-const SELECTOR_FETCH_OPTIONS = { timeoutMs: 12000, revalidate: 300 } as const;
-
-type OpenF1Meeting = {
-  meeting_key: number;
-  meeting_name: string;
-  location: string;
-  country_name: string;
-  date_start: string;
-};
-
-type OpenF1Session = {
-  session_key?: number;
-  meeting_key?: number;
-  session_name: string;
-  session_type?: string;
-  date_start: string;
-};
 
 type OpenF1SessionResult = {
   dnf?: boolean;
@@ -38,21 +20,6 @@ type OpenF1Driver = {
   full_name?: string;
   name_acronym?: string;
   team_name?: string;
-};
-
-export type ResultsSelectorSession = {
-  sessionKey: number;
-  sessionName: string;
-  sessionStart: string;
-  category: "qualifying" | "sprint" | "race";
-};
-
-export type ResultsSelectorMeeting = {
-  meetingKey: number;
-  meetingName: string;
-  location: string;
-  country: string;
-  sessions: ResultsSelectorSession[];
 };
 
 export type ResultsRow = {
@@ -88,29 +55,6 @@ const fallbackDriverNames: Record<number, string> = {
   81: "PIA",
   87: "BEA"
 };
-
-function getSessionCategory(sessionName: string): ResultsSelectorSession["category"] | null {
-  const normalized = sessionName.toLowerCase().trim();
-
-  if (normalized === "race") return "race";
-  if (normalized === "sprint") return "sprint";
-  if (normalized === "qualifying") return "qualifying";
-
-  return null;
-}
-
-function sortSessionsByPriority(a: ResultsSelectorSession, b: ResultsSelectorSession) {
-  const priority: Record<ResultsSelectorSession["category"], number> = {
-    race: 0,
-    sprint: 1,
-    qualifying: 2
-  };
-
-  const priorityDiff = priority[a.category] - priority[b.category];
-  if (priorityDiff !== 0) return priorityDiff;
-
-  return new Date(b.sessionStart).getTime() - new Date(a.sessionStart).getTime();
-}
 
 function pickLastValue<T>(value?: T | T[] | null) {
   if (Array.isArray(value)) {
@@ -205,70 +149,8 @@ function sortResultsRows(a: ResultsRow, b: ResultsRow) {
   return a.driverNumber - b.driverNumber;
 }
 
-async function buildMeetingSelection(meeting: OpenF1Meeting, now: number): Promise<ResultsSelectorMeeting | null> {
-  try {
-    const sessions = await fetchOpenF1<OpenF1Session[]>("/sessions", { meeting_key: meeting.meeting_key }, SELECTOR_FETCH_OPTIONS);
-    const availableSessions = sessions
-      .map((session) => {
-        const category = getSessionCategory(session.session_name);
-        if (!session.session_key || !category || !session.date_start || new Date(session.date_start).getTime() > now) return null;
-
-        return {
-          sessionKey: Number(session.session_key),
-          sessionName: session.session_name,
-          sessionStart: session.date_start,
-          category
-        } satisfies ResultsSelectorSession;
-      })
-      .filter((session): session is ResultsSelectorSession => session !== null)
-      .sort(sortSessionsByPriority);
-
-    if (!availableSessions.length) return null;
-
-    return {
-      meetingKey: meeting.meeting_key,
-      meetingName: meeting.meeting_name,
-      location: meeting.location,
-      country: meeting.country_name,
-      sessions: availableSessions
-    };
-  } catch {
-    return null;
-  }
-}
-
-export async function getResultsSelectionData() {
-  const now = Date.now();
-  const currentYear = new Date().getUTCFullYear();
-  const candidateYears = [currentYear, currentYear - 1, currentYear - 2].filter((year) => year >= 2023);
-  const meetingsWithSessions: ResultsSelectorMeeting[] = [];
-
-  for (const year of candidateYears) {
-    let meetings: OpenF1Meeting[] = [];
-
-    try {
-      meetings = await fetchOpenF1<OpenF1Meeting[]>("/meetings", { year }, SELECTOR_FETCH_OPTIONS);
-    } catch {
-      continue;
-    }
-
-    const remainingSlots = Math.max(MAX_SELECTOR_MEETINGS - meetingsWithSessions.length, 0);
-    const recentMeetings = meetings
-      .filter((meeting) => new Date(meeting.date_start).getTime() <= now)
-      .sort((a, b) => new Date(b.date_start).getTime() - new Date(a.date_start).getTime())
-      .slice(0, remainingSlots || MAX_SELECTOR_MEETINGS);
-
-    const meetingSelections = await Promise.all(recentMeetings.map((meeting) => buildMeetingSelection(meeting, now)));
-    meetingsWithSessions.push(...meetingSelections.filter((meeting): meeting is ResultsSelectorMeeting => meeting !== null));
-
-    if (meetingsWithSessions.length >= MAX_SELECTOR_MEETINGS) break;
-  }
-
-  return {
-    meetings: meetingsWithSessions.slice(0, MAX_SELECTOR_MEETINGS),
-    defaultSessionKey: meetingsWithSessions[0]?.sessions[0]?.sessionKey ?? null,
-    source: meetingsWithSessions.length ? "openf1" as const : "openf1-empty" as const
-  };
+export function getResultsSelectionData() {
+  return loadSessionSelection({ limit: 5, resultsOnly: true });
 }
 
 export async function getResultsBySession(sessionKey: number) {

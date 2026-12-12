@@ -1,21 +1,5 @@
+import { loadSessionSelection } from "./session-selection";
 import { fetchOpenF1 } from "@/lib/openf1-client";
-
-const MAX_SELECTOR_MEETINGS = 4;
-
-type OpenF1Meeting = {
-  meeting_key: number;
-  meeting_name: string;
-  location: string;
-  country_name: string;
-  date_start: string;
-};
-
-type OpenF1Session = {
-  session_key?: number;
-  meeting_key?: number;
-  session_name: string;
-  date_start: string;
-};
 
 type OpenF1Lap = {
   driver_number: number;
@@ -52,20 +36,6 @@ type OpenF1Driver = {
   broadcast_name?: string;
   full_name?: string;
   name_acronym?: string;
-};
-
-export type LapAnalysisSelectorSession = {
-  sessionKey: number;
-  sessionName: string;
-  sessionStart: string;
-};
-
-export type LapAnalysisSelectorMeeting = {
-  meetingKey: number;
-  meetingName: string;
-  location: string;
-  country: string;
-  sessions: LapAnalysisSelectorSession[];
 };
 
 export type LapAnalysisRow = {
@@ -160,64 +130,8 @@ function getDriverName(driverNumber: number, driverNames: Map<number, string>) {
   return driverNames.get(driverNumber) ?? fallbackDriverNames[driverNumber] ?? "DRIVER";
 }
 
-async function buildMeetingSelection(meeting: OpenF1Meeting, now: number): Promise<LapAnalysisSelectorMeeting | null> {
-  try {
-    const sessions = await fetchOpenF1<OpenF1Session[]>("/sessions", { meeting_key: meeting.meeting_key });
-    const availableSessions = sessions
-      .filter((session) => session.session_key && session.session_name && session.date_start && new Date(session.date_start).getTime() <= now)
-      .sort((a, b) => new Date(b.date_start).getTime() - new Date(a.date_start).getTime())
-      .map((session) => ({
-        sessionKey: Number(session.session_key),
-        sessionName: session.session_name,
-        sessionStart: session.date_start
-      }));
-
-    if (!availableSessions.length) return null;
-
-    return {
-      meetingKey: meeting.meeting_key,
-      meetingName: meeting.meeting_name,
-      location: meeting.location,
-      country: meeting.country_name,
-      sessions: availableSessions
-    };
-  } catch {
-    return null;
-  }
-}
-
-export async function getLapAnalysisSelectionData() {
-  const now = Date.now();
-  const currentYear = new Date().getUTCFullYear();
-  const candidateYears = [currentYear, currentYear - 1, currentYear - 2].filter((year) => year >= 2023);
-  const meetingsWithSessions: LapAnalysisSelectorMeeting[] = [];
-
-  for (const year of candidateYears) {
-    let meetings: OpenF1Meeting[] = [];
-
-    try {
-      meetings = await fetchOpenF1<OpenF1Meeting[]>("/meetings", { year });
-    } catch {
-      continue;
-    }
-
-    const remainingSlots = Math.max(MAX_SELECTOR_MEETINGS - meetingsWithSessions.length, 0);
-    const recentMeetings = meetings
-      .filter((meeting) => new Date(meeting.date_start).getTime() <= now)
-      .sort((a, b) => new Date(b.date_start).getTime() - new Date(a.date_start).getTime())
-      .slice(0, remainingSlots || MAX_SELECTOR_MEETINGS);
-
-    const meetingSelections = await Promise.all(recentMeetings.map((meeting) => buildMeetingSelection(meeting, now)));
-    meetingsWithSessions.push(...meetingSelections.filter((meeting): meeting is LapAnalysisSelectorMeeting => meeting !== null));
-
-    if (meetingsWithSessions.length >= MAX_SELECTOR_MEETINGS) break;
-  }
-
-  return {
-    meetings: meetingsWithSessions.slice(0, MAX_SELECTOR_MEETINGS),
-    defaultSessionKey: meetingsWithSessions[0]?.sessions[0]?.sessionKey ?? null,
-    source: "openf1" as const
-  };
+export function getLapAnalysisSelectionData() {
+  return loadSessionSelection({ limit: 4 });
 }
 
 export async function getLapAnalysisBySession(sessionKey: number) {

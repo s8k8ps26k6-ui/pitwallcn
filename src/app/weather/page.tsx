@@ -1,6 +1,7 @@
 import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
-import { parseSessionKey, sourceLabel, translateMeetingName, translateSessionName } from "@/lib/f1-labels";
+import { sourceLabel } from "@/lib/f1-labels";
+import { resolveSession } from "@/lib/session-selection";
 import { getWeatherBySession, getWeatherSelectionData } from "@/lib/weather-service";
 
 export const dynamic = "force-dynamic";
@@ -16,11 +17,8 @@ function barWidth(value: number | null) {
 export default async function WeatherPage({ searchParams }: { searchParams: Promise<WeatherSearchParams> }) {
   const resolved = await searchParams;
   const selection = await getWeatherSelectionData();
-  const selectedSessionKey = parseSessionKey(resolved.session) ?? selection.defaultSessionKey;
-  const selectedMeeting = selection.meetings.find((meeting) =>
-    meeting.sessions.some((session) => session.sessionKey === selectedSessionKey)
-  );
-  const selectedSession = selectedMeeting?.sessions.find((session) => session.sessionKey === selectedSessionKey);
+  const context = resolveSession(selection, resolved.session);
+  const { selectedSessionKey } = context;
   const weather = selectedSessionKey
     ? await getWeatherBySession(selectedSessionKey)
     : {
@@ -28,8 +26,6 @@ export default async function WeatherPage({ searchParams }: { searchParams: Prom
         summary: { latest: null, sampleCount: 0, averageTrackTemperature: "—", maxTrackTemperature: "—", minTrackTemperature: "—", maxWindSpeed: "—", rainySamples: 0 },
         source: "openf1-waiting" as const
       };
-  const meetingName = selectedMeeting ? translateMeetingName(selectedMeeting.meetingName) : null;
-  const sessionName = selectedSession ? translateSessionName(selectedSession.sessionName) : null;
   const latest = weather.summary.latest;
   const recent = weather.points.slice(-72).reverse();
   const trend = weather.points.slice(-18);
@@ -47,10 +43,7 @@ export default async function WeatherPage({ searchParams }: { searchParams: Prom
       <DataSessionSelector
         action="/weather"
         anchor="weather-session-selector"
-        meetings={selection.meetings}
-        selectedMeetingName={meetingName}
-        selectedSessionKey={selectedSessionKey}
-        selectedSessionName={sessionName}
+        context={context}
         submitLabel="查看天气"
       />
 

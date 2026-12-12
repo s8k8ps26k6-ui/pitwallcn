@@ -1,11 +1,7 @@
 import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
-import {
-  parseSessionKey,
-  sourceLabel,
-  translateMeetingName,
-  translateSessionName,
-} from "@/lib/f1-labels";
+import { sourceLabel } from "@/lib/f1-labels";
+import { resolveSession } from "@/lib/session-selection";
 import {
   getRaceControlFeed,
   getRaceControlFeedBySession,
@@ -32,25 +28,11 @@ export default async function RaceControlPage({
 }) {
   const resolved = await searchParams;
   const selection = await getRaceControlSelectionData();
-  const selectedSessionKey =
-    parseSessionKey(resolved.session) ?? selection.defaultSessionKey;
-  const selectedMeeting = selection.meetings.find((meeting) =>
-    meeting.sessions.some(
-      (session) => session.sessionKey === selectedSessionKey,
-    ),
-  );
-  const selectedSession = selectedMeeting?.sessions.find(
-    (session) => session.sessionKey === selectedSessionKey,
-  );
+  const context = resolveSession(selection, resolved.session);
+  const { selectedSessionKey } = context;
   const feed = selectedSessionKey
     ? await getRaceControlFeedBySession(selectedSessionKey)
     : await getRaceControlFeed();
-  const meetingName = selectedMeeting
-    ? translateMeetingName(selectedMeeting.meetingName)
-    : null;
-  const sessionName = selectedSession
-    ? translateSessionName(selectedSession.sessionName)
-    : null;
 
   return (
     <main className={styles.page}>
@@ -67,10 +49,7 @@ export default async function RaceControlPage({
       <DataSessionSelector
         action="/race-control"
         anchor="race-control-session-selector"
-        meetings={selection.meetings}
-        selectedMeetingName={meetingName}
-        selectedSessionKey={selectedSessionKey}
-        selectedSessionName={sessionName}
+        context={context}
         submitLabel="切换赛段"
       />
 

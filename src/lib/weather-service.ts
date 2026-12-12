@@ -1,21 +1,5 @@
+import { loadSessionSelection } from "./session-selection";
 import { fetchOpenF1 } from "@/lib/openf1-client";
-
-const MAX_SELECTOR_MEETINGS = 8;
-
-type OpenF1Meeting = {
-  meeting_key: number;
-  meeting_name: string;
-  location: string;
-  country_name: string;
-  date_start: string;
-};
-
-type OpenF1Session = {
-  session_key?: number;
-  meeting_key?: number;
-  session_name: string;
-  date_start: string;
-};
 
 type OpenF1Weather = {
   air_temperature?: number | null;
@@ -28,20 +12,6 @@ type OpenF1Weather = {
   track_temperature?: number | null;
   wind_direction?: number | null;
   wind_speed?: number | null;
-};
-
-export type WeatherSelectorSession = {
-  sessionKey: number;
-  sessionName: string;
-  sessionStart: string;
-};
-
-export type WeatherSelectorMeeting = {
-  meetingKey: number;
-  meetingName: string;
-  location: string;
-  country: string;
-  sessions: WeatherSelectorSession[];
 };
 
 export type WeatherPoint = {
@@ -171,64 +141,8 @@ function buildWeatherSummary(points: WeatherPoint[]): WeatherSummary {
   };
 }
 
-async function buildMeetingSelection(meeting: OpenF1Meeting, now: number): Promise<WeatherSelectorMeeting | null> {
-  try {
-    const sessions = await fetchOpenF1<OpenF1Session[]>("/sessions", { meeting_key: meeting.meeting_key });
-    const availableSessions = sessions
-      .filter((session) => session.session_key && session.session_name && session.date_start && new Date(session.date_start).getTime() <= now)
-      .sort((a, b) => new Date(b.date_start).getTime() - new Date(a.date_start).getTime())
-      .map((session) => ({
-        sessionKey: Number(session.session_key),
-        sessionName: session.session_name,
-        sessionStart: session.date_start
-      }));
-
-    if (!availableSessions.length) return null;
-
-    return {
-      meetingKey: meeting.meeting_key,
-      meetingName: meeting.meeting_name,
-      location: meeting.location,
-      country: meeting.country_name,
-      sessions: availableSessions
-    };
-  } catch {
-    return null;
-  }
-}
-
-export async function getWeatherSelectionData() {
-  const now = Date.now();
-  const currentYear = new Date().getUTCFullYear();
-  const candidateYears = [currentYear, currentYear - 1, currentYear - 2].filter((year) => year >= 2023);
-  const meetingsWithSessions: WeatherSelectorMeeting[] = [];
-
-  for (const year of candidateYears) {
-    let meetings: OpenF1Meeting[] = [];
-
-    try {
-      meetings = await fetchOpenF1<OpenF1Meeting[]>("/meetings", { year });
-    } catch {
-      continue;
-    }
-
-    const remainingSlots = Math.max(MAX_SELECTOR_MEETINGS - meetingsWithSessions.length, 0);
-    const recentMeetings = meetings
-      .filter((meeting) => new Date(meeting.date_start).getTime() <= now)
-      .sort((a, b) => new Date(b.date_start).getTime() - new Date(a.date_start).getTime())
-      .slice(0, remainingSlots || MAX_SELECTOR_MEETINGS);
-
-    const meetingSelections = await Promise.all(recentMeetings.map((meeting) => buildMeetingSelection(meeting, now)));
-    meetingsWithSessions.push(...meetingSelections.filter((meeting): meeting is WeatherSelectorMeeting => meeting !== null));
-
-    if (meetingsWithSessions.length >= MAX_SELECTOR_MEETINGS) break;
-  }
-
-  return {
-    meetings: meetingsWithSessions.slice(0, MAX_SELECTOR_MEETINGS),
-    defaultSessionKey: meetingsWithSessions[0]?.sessions[0]?.sessionKey ?? null,
-    source: meetingsWithSessions.length ? "openf1" as const : "openf1-empty" as const
-  };
+export function getWeatherSelectionData() {
+  return loadSessionSelection({ limit: 8 });
 }
 
 export async function getWeatherBySession(sessionKey: number) {

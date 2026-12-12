@@ -6,42 +6,28 @@ import {
   translateSessionName,
 } from "@/lib/f1-labels";
 
-type SessionOption = {
-  sessionKey: number;
-  sessionName: string;
-  sessionStart: string;
-};
-
-type MeetingOption = {
-  meetingKey: number;
-  meetingName: string;
-  location: string;
-  country: string;
-  sessions: SessionOption[];
-};
+import type { resolveSession } from "@/lib/session-selection";
 
 export function DataSessionSelector({
   action,
   anchor,
-  meetings,
-  selectedSessionKey,
-  selectedMeetingName,
-  selectedSessionName,
+  context,
   submitLabel,
 }: {
   action: string;
   anchor: string;
-  meetings: MeetingOption[];
-  selectedSessionKey: number | null;
-  selectedMeetingName: string | null;
-  selectedSessionName: string | null;
+  context: ReturnType<typeof resolveSession>;
   submitLabel: string;
 }) {
-  const selectedMeeting = meetings.find((meeting) =>
-    meeting.sessions.some(
-      (session) => session.sessionKey === selectedSessionKey,
-    ),
-  );
+  const {
+    meetings,
+    selectedSessionKey,
+    selectedMeeting,
+    meetingName,
+    sessionName,
+  } = context;
+  const external = selectedSessionKey && !selectedMeeting;
+  const unavailable = !meetings.length && !external;
 
   return (
     <section
@@ -51,17 +37,12 @@ export function DataSessionSelector({
     >
       <div>
         <h2 className={styles.sessionTitle} id={`${anchor}-title`}>
-          {selectedMeetingName ?? "选择赛段"}
+          {meetingName ?? (external ? "历史赛段" : "选择赛段")}
         </h2>
         <p className={styles.sessionCurrent}>
-          {selectedMeetingName
-            ? (selectedSessionName ?? "自动选择")
-            : "暂无可选赛段"}
-          {selectedSessionKey && (
-            <span className={styles.sessionId} translate="no">
-              ID {selectedSessionKey}
-            </span>
-          )}
+          {sessionName ??
+            (external ? "赛段 " + selectedSessionKey : "暂无可选赛段")}
+          {!unavailable && <span className={styles.sessionId}>北京时间</span>}
         </p>
       </div>
 
@@ -78,9 +59,15 @@ export function DataSessionSelector({
             className={styles.select}
             defaultValue={selectedSessionKey ?? ""}
             name="session"
+            disabled={unavailable}
           >
+            {external && (
+              <option value={selectedSessionKey}>
+                赛段 {selectedSessionKey}
+              </option>
+            )}
             {!selectedSessionKey ? (
-              <option value="">自动选择最新可用赛段</option>
+              <option value="">暂无可选赛段</option>
             ) : null}
             {meetings.map((meeting) => (
               <optgroup
@@ -97,7 +84,7 @@ export function DataSessionSelector({
             ))}
           </select>
         </label>
-        <button className={styles.submit} type="submit">
+        <button className={styles.submit} type="submit" disabled={unavailable}>
           {submitLabel}
         </button>
       </form>

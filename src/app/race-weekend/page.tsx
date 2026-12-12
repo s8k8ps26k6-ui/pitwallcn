@@ -2,12 +2,8 @@ import Link from "next/link";
 import type { UrlObject } from "url";
 import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
-import {
-  parseSessionKey,
-  sourceLabel,
-  translateMeetingName,
-  translateSessionName,
-} from "@/lib/f1-labels";
+import { sourceLabel } from "@/lib/f1-labels";
+import { resolveSession } from "@/lib/session-selection";
 import { getLapAnalysisBySession } from "@/lib/lap-analysis-service";
 import { getRaceControlFeedBySession } from "@/lib/race-control-service";
 import {
@@ -76,16 +72,8 @@ export default async function RaceWeekendPage({
 }) {
   const resolved = await searchParams;
   const selection = await getResultsSelectionData();
-  const selectedSessionKey =
-    parseSessionKey(resolved.session) ?? selection.defaultSessionKey;
-  const selectedMeeting = selection.meetings.find((meeting) =>
-    meeting.sessions.some(
-      (session) => session.sessionKey === selectedSessionKey,
-    ),
-  );
-  const selectedSession = selectedMeeting?.sessions.find(
-    (session) => session.sessionKey === selectedSessionKey,
-  );
+  const context = resolveSession(selection, resolved.session);
+  const { selectedSessionKey, meetingName, sessionName } = context;
 
   const [results, raceControl, lapAnalysis, weather] = selectedSessionKey
     ? await Promise.all([
@@ -111,12 +99,6 @@ export default async function RaceWeekendPage({
         { ...fallbackWeather, source: "openf1-waiting" as const },
       ];
 
-  const meetingName = selectedMeeting
-    ? translateMeetingName(selectedMeeting.meetingName)
-    : null;
-  const sessionName = selectedSession
-    ? translateSessionName(selectedSession.sessionName)
-    : null;
   const winner = results.rows[0];
   const fastestLap = lapAnalysis.rows.find(
     (row) => row.bestLap !== "—" && row.bestLap !== "--",
@@ -176,10 +158,7 @@ export default async function RaceWeekendPage({
       <DataSessionSelector
         action="/race-weekend"
         anchor="race-weekend-session-selector"
-        meetings={selection.meetings}
-        selectedMeetingName={meetingName}
-        selectedSessionKey={selectedSessionKey}
-        selectedSessionName={sessionName}
+        context={context}
         submitLabel="载入复盘"
       />
 

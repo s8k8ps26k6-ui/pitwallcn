@@ -1,22 +1,6 @@
+import { loadSessionSelection } from "./session-selection";
 import { fetchOpenF1 } from "@/lib/openf1-client";
 import type { RaceControlMessage } from "@/lib/types";
-
-const MAX_SELECTOR_MEETINGS = 4;
-
-type OpenF1Meeting = {
-  meeting_key: number;
-  meeting_name: string;
-  location: string;
-  country_name: string;
-  date_start: string;
-  year: number;
-};
-
-type OpenF1Session = {
-  session_key?: number;
-  session_name: string;
-  date_start: string;
-};
 
 type OpenF1RaceControl = {
   category?: string;
@@ -26,20 +10,6 @@ type OpenF1RaceControl = {
   message?: string;
   scope?: string;
   session_key?: number;
-};
-
-export type RaceControlSelectorSession = {
-  sessionKey: number;
-  sessionName: string;
-  sessionStart: string;
-};
-
-export type RaceControlSelectorMeeting = {
-  meetingKey: number;
-  meetingName: string;
-  location: string;
-  country: string;
-  sessions: RaceControlSelectorSession[];
 };
 
 function formatRaceControlTimestamp(date?: string) {
@@ -133,64 +103,8 @@ function normalizeRaceControl(rows: OpenF1RaceControl[]): RaceControlMessage[] {
     }));
 }
 
-async function buildMeetingSelection(meeting: OpenF1Meeting, now: number): Promise<RaceControlSelectorMeeting | null> {
-  try {
-    const sessions = await fetchOpenF1<OpenF1Session[]>("/sessions", { meeting_key: meeting.meeting_key });
-    const availableSessions = sessions
-      .filter((session) => session.session_key && session.session_name && session.date_start && new Date(session.date_start).getTime() <= now)
-      .sort((a, b) => new Date(b.date_start).getTime() - new Date(a.date_start).getTime())
-      .map((session) => ({
-        sessionKey: Number(session.session_key),
-        sessionName: session.session_name,
-        sessionStart: session.date_start
-      }));
-
-    if (!availableSessions.length) return null;
-
-    return {
-      meetingKey: meeting.meeting_key,
-      meetingName: meeting.meeting_name,
-      location: meeting.location,
-      country: meeting.country_name,
-      sessions: availableSessions
-    };
-  } catch {
-    return null;
-  }
-}
-
-export async function getRaceControlSelectionData() {
-  const now = Date.now();
-  const currentYear = new Date().getUTCFullYear();
-  const candidateYears = [currentYear, currentYear - 1, currentYear - 2].filter((year) => year >= 2023);
-  const meetingsWithSessions: RaceControlSelectorMeeting[] = [];
-
-  for (const year of candidateYears) {
-    let meetings: OpenF1Meeting[] = [];
-
-    try {
-      meetings = await fetchOpenF1<OpenF1Meeting[]>("/meetings", { year });
-    } catch {
-      continue;
-    }
-
-    const remainingSlots = Math.max(MAX_SELECTOR_MEETINGS - meetingsWithSessions.length, 0);
-    const recentMeetings = meetings
-      .filter((meeting) => new Date(meeting.date_start).getTime() <= now)
-      .sort((a, b) => new Date(b.date_start).getTime() - new Date(a.date_start).getTime())
-      .slice(0, remainingSlots || MAX_SELECTOR_MEETINGS);
-
-    const meetingSelections = await Promise.all(recentMeetings.map((meeting) => buildMeetingSelection(meeting, now)));
-    meetingsWithSessions.push(...meetingSelections.filter((meeting): meeting is RaceControlSelectorMeeting => meeting !== null));
-
-    if (meetingsWithSessions.length >= MAX_SELECTOR_MEETINGS) break;
-  }
-
-  return {
-    meetings: meetingsWithSessions.slice(0, MAX_SELECTOR_MEETINGS),
-    defaultSessionKey: meetingsWithSessions[0]?.sessions[0]?.sessionKey ?? null,
-    source: meetingsWithSessions.length ? "openf1" as const : "openf1-empty" as const
-  };
+export function getRaceControlSelectionData() {
+  return loadSessionSelection({ limit: 4 });
 }
 
 export async function getRaceControlFeedBySession(sessionKey: number) {

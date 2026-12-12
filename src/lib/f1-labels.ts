@@ -1,9 +1,3 @@
-export function parseSessionKey(value?: string) {
-  if (!value) return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 export function formatSessionTime(iso: string) {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return "时间未知";

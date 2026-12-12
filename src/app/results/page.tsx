@@ -1,11 +1,7 @@
 import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
-import {
-  parseSessionKey,
-  sourceLabel,
-  translateMeetingName,
-  translateSessionName,
-} from "@/lib/f1-labels";
+import { sourceLabel } from "@/lib/f1-labels";
+import { resolveSession } from "@/lib/session-selection";
 import {
   getResultsBySession,
   getResultsSelectionData,
@@ -29,26 +25,12 @@ export default async function ResultsPage({
 }) {
   const resolved = await searchParams;
   const selection = await getResultsSelectionData();
-  const selectedSessionKey =
-    parseSessionKey(resolved.session) ?? selection.defaultSessionKey;
-  const selectedMeeting = selection.meetings.find((meeting) =>
-    meeting.sessions.some(
-      (session) => session.sessionKey === selectedSessionKey,
-    ),
-  );
-  const selectedSession = selectedMeeting?.sessions.find(
-    (session) => session.sessionKey === selectedSessionKey,
-  );
+  const context = resolveSession(selection, resolved.session);
+  const { selectedSessionKey } = context;
   const result = selectedSessionKey
     ? await getResultsBySession(selectedSessionKey)
     : { rows: [], source: "openf1-waiting" as const };
 
-  const meetingName = selectedMeeting
-    ? translateMeetingName(selectedMeeting.meetingName)
-    : null;
-  const sessionName = selectedSession
-    ? translateSessionName(selectedSession.sessionName)
-    : null;
 
   return (
     <main className={styles.page}>
@@ -63,10 +45,7 @@ export default async function ResultsPage({
       <DataSessionSelector
         action="/results"
         anchor="results-session-selector"
-        meetings={selection.meetings}
-        selectedMeetingName={meetingName}
-        selectedSessionKey={selectedSessionKey}
-        selectedSessionName={sessionName}
+        context={context}
         submitLabel="查看成绩"
       />
 
