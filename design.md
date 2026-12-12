@@ -1,10 +1,10 @@
-<!-- Hallmark · pre-emit critique: P5 H5 E4 S5 R5 V5 -->
+# LAPMETRY 2.0 设计记录（历史版本）
 
-# LAPMETRY Design Architecture
+> 本文保留旧版页面的设计背景。当前首页、交互与验收以 [3.0 设计规则](docs/homepage-3/DESIGN_GOVERNANCE.md) 为准。代码入口见[维护指南](docs/architecture/maintenance.md)。
 
 LAPMETRY 是一个以赛事进程、赛道空间、时间与可信数据为核心的中文 F1 产品。它不是通用 Dashboard，也不是赛车主题的企业后台。
 
-这份文件是项目视觉与交互的最高层约束。它统一品牌世界，不统一页面模板。未来修改页面前，应先判断页面的任务类型，再选择对应的信息结构。
+它统一品牌世界，不统一页面模板。未来修改页面前，应先判断页面的任务类型，再选择对应的信息结构。
 
 ## 1. 设计目标
 

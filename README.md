@@ -13,6 +13,10 @@ LAPMETRY is an independent, unofficial Chinese-language Formula 1 data and race-
 
 > **License and development status:** The project's original source code and project-authored documentation on branches containing [LICENSE](LICENSE) are licensed under MIT. This does **not** license third-party photos, textures, fonts, geographic data, trademarks, upstream datasets or other externally owned content. See [third-party notices](THIRD_PARTY_NOTICES.md) for third-party exclusions and separately reserved, maintainer-owned photography. Stable features on `main` and experimental development branches may differ; check the branch you are using.
 
+## 开发入口
+
+[维护指南](docs/architecture/maintenance.md) 按功能列出代码位置、数据来源和回归测试。界面改动遵循[现行设计规则](docs/homepage-3/DESIGN_GOVERNANCE.md)。
+
 ## Project scope and status
 
 | Area | What is in the repository |

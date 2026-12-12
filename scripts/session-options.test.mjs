@@ -6,7 +6,7 @@ const now = Date.parse("2026-11-11T12:00Z");
 const record = (session_key, session_name, day) => ({
   session_key,
   session_name,
-  date_start: `2026-11-${day}T12:00Z`,
+  date_start: `2026-11-${String(day).padStart(2, "0")}T12:00Z`,
 });
 const rows = [
   record(1, "Race", 7),

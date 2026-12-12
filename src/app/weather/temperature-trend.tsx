@@ -50,9 +50,7 @@ export function TemperatureTrend({ points }: { points: WeatherPoint[] }) {
           const last = previous?.trackTemperatureValue;
           return (
             <g key={point.date}>
-              <title>
-                {point.time} · {point.trackTemperature}
-              </title>
+              <title>{`${point.time} · ${point.trackTemperature}`}</title>
               {last != null && Number.isFinite(last) && (
                 <line
                   x1={

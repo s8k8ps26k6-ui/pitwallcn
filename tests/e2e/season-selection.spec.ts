@@ -6,6 +6,7 @@ test("month shortcuts respect the sprint filter and target a visible race", asyn
   await page.goto("/schedule");
   const jumps = page.getByRole("navigation", { name: "按月份定位" });
   const months = jumps.getByRole("link");
+  await expect(months.first()).toBeVisible();
   const total = await months.count();
   await page.getByRole("button", { name: "冲刺周末" }).click();
   await expect.poll(() => months.count()).toBeLessThan(total);

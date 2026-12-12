@@ -1,4 +1,6 @@
-# LAPMETRY current architecture
+# LAPMETRY architecture before 2.0
+
+For the current development line, see the [maintenance guide](maintenance.md).
 
 > Historical investigation snapshot. The active design and route architecture
 > was superseded on 2026-08-26 by [`design.md`](../../design.md). Statements

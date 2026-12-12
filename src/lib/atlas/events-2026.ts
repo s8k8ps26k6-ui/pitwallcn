@@ -7,14 +7,6 @@ export type GrandPrixSession = {
   isTimeConfirmed?: boolean;
 };
 
-export type GrandPrixEvent = {
-  eventId: string;
-  name: string;
-  country: string;
-  region: SeasonRace["region"];
-  sessions: readonly GrandPrixSession[];
-};
-
 export type SeasonCalendarEntry = {
   season: 2026;
   round: number;
@@ -44,16 +36,6 @@ function getSessions(race: SeasonRace): readonly GrandPrixSession[] {
     startTime: session.startTime,
     isTimeConfirmed: session.isTimeConfirmed,
   })) ?? [];
-}
-
-export function getGrandPrixEvents2026(races: readonly SeasonRace[]) {
-  return races.map<GrandPrixEvent>((race) => ({
-    eventId: race.eventId ?? `${race.id}-gp-2026`,
-    name: race.name,
-    country: race.country,
-    region: race.region,
-    sessions: getSessions(race),
-  }));
 }
 
 export function getSeasonCalendarEntries2026(
