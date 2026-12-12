@@ -52,6 +52,11 @@ const nextConfig = {
   typedRoutes: true,
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
+  async redirects() {
+    return ["/atlas-v2", "/atlas-v2/prototype"].map(source => ({
+      source, destination: "/", permanent: false,
+    }));
+  },
   async headers() {
     return [
       {

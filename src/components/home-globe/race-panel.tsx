@@ -6,7 +6,7 @@ import { getVenueLight } from "@/lib/event-theme";
 import { Icon } from "../icon";
 import { CircuitOutline } from "../race-shared/circuit-outline";
 import { raceCopy, RaceFlag } from "../race-shared/race-format";
-import type { useRaceSheet } from "../atlas-prototype/use-race-sheet";
+import type { useRaceSheet } from "./use-race-sheet";
 import {
   WeekendSchedule,
   formatTime,
@@ -81,7 +81,11 @@ export function RacePanel({
         <span ref={peekRef} className={styles.peekMeasure} aria-hidden="true" />
         <div className={styles.edition}>
           {now && <RaceFlag country={race.country} />}
-          <span className={styles.round}>ROUND {now ? info.round : "—"}</span>
+          <label className={styles.round}>ROUND {now ? info.round : "—"} ▾
+            <select aria-label="导航选择赛事" value={race.id} onChange={e => onSelect(e.target.value)}>
+              {events.map(({race:r}) => <option key={r.id} value={r.id}>{raceCopy(r).round} · {raceCopy(r).name}</option>)}
+            </select>
+          </label>
           <i />
           {now ? phase : "读取赛历"}
           <div className={styles.arrows}>
@@ -126,7 +130,9 @@ export function RacePanel({
         </div>
         {now && nextSession && (
           <p className={styles.next}>
-            下一节 · {nextSession.name}　
+            {Math.max(0, Math.ceil((Date.parse(nextSession.startTime) - now.getTime()) / 60000)) >= 1440
+              ? "还有 " + Math.floor((Date.parse(nextSession.startTime) - now.getTime()) / 86400000) + " 天"
+              : "还有 " + Math.ceil((Date.parse(nextSession.startTime) - now.getTime()) / 60000) + " 分钟"} · {nextSession.name}　
             {formatTime(nextSession.startTime, displayZone)}（
             {beijingTime
               ? "北京时间"

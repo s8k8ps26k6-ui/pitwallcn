@@ -4,33 +4,43 @@ import {
   Component,
   useCallback,
   useMemo,
+  useEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { getSeasonRaceSelection2026 } from "@/lib/atlas/season-2026";
 import { getSeasonRaces } from "@/lib/atlas/race-detail";
 import { ATLAS_RENDER_DEFAULTS } from "@/lib/atlas/render-settings";
 import {
-  AtlasGlobe,
   EUROPE_ENTRY_ID,
   type AtlasViewMode,
-} from "../atlas-v2/atlas-globe";
+} from "../atlas-v2/view";
 import {
   useAtlasViewport,
   useRaceSheet,
-} from "../atlas-prototype/use-race-sheet";
+} from "./use-race-sheet";
 import { Icon } from "../icon";
 import { SiteHeader } from "../site-header";
-import { MobileRaceDock } from "../mobile-race-dock";
-import { raceCopy } from "../race-shared/race-format";
 import { useGlobeRuntime } from "./use-globe-runtime";
 import { RacePanel } from "./race-panel";
 import { SeasonRail } from "./season-rail";
 import atlas from "../atlas-v2/season-atlas.module.css";
 import styles from "./home-globe.module.css";
+
+const AtlasGlobe = dynamic(() => import("../atlas-v2/atlas-globe").then(m => m.AtlasGlobe), {ssr:false});
+
+function saveView(id: string | null, view: AtlasViewMode) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("station");
+  url.searchParams.delete("event");
+  url.searchParams.delete("view");
+  if (id) url.searchParams.set("station", id);
+  if (id || view !== "global") url.searchParams.set("view", view);
+  if (url.href !== location.href) history.pushState(null, "", url);
+}
 
 const homeLighting = {
   ...ATLAS_RENDER_DEFAULTS,
@@ -53,6 +63,21 @@ class GlobeBoundary extends Component<
 export function GlobeHomepage({
   viewport,
 }: { viewport?: { width: number; height: number } } = {}) {
+  useEffect(() => {
+    function restore() {
+      const params = new URLSearchParams(location.search);
+      const station = params.get("station") ?? params.get("event");
+      const target = getSeasonRaces().find(e => e.race.id === station || e.eventId === station);
+      const view = params.get("view");
+      setSelectedId(target?.race.id ?? null);
+      setMode(view === "europe-focus" ? view : target && view !== "global" ? "station-focus" : "global");
+      setNavigation(v => v + 1);
+      setFocusVersion(v => v + 1);
+    }
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
   const [ready, setReady] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -72,7 +97,7 @@ export function GlobeHomepage({
   const { stop, settle, bodyRef } = sheet;
   useAtlasViewport(viewportRef);
   const expanded = stop === "expanded";
-  // The panel, map, rail and mobile dock share the same event for each clock tick.
+  // The panel, map and rail share the same event for each clock tick.
   const { events, races, automatic } = useMemo(() => {
     const clock = now ?? new Date(0);
     const events = getSeasonRaces(clock);
@@ -101,6 +126,7 @@ export function GlobeHomepage({
     (id: string) => {
       if (id === EUROPE_ENTRY_ID) {
         setHoveredId(null);
+        saveView(race.id, "europe-focus");
         setMode("europe-focus");
         setNavigation((v) => v + 1);
         return;
@@ -111,6 +137,7 @@ export function GlobeHomepage({
       const enterRegion =
         overview && races.find((item) => item.id === id)?.region === "EUROPE";
       setHoveredId(null);
+      saveView(id, enterRegion ? "global" : "station-focus");
       setSelectedId(id);
       setMode(enterRegion ? "global" : "station-focus");
       if (enterRegion) setFocusVersion((v) => v + 1);
@@ -118,16 +145,18 @@ export function GlobeHomepage({
       setPanelOpen(true);
       bodyRef.current?.scrollTo(0, 0);
     },
-    [bodyRef, mode, race.region, races],
+    [bodyRef, mode, race.id, race.region, races],
   );
   const navigate = (nextMode: AtlasViewMode) => {
     setHoveredId(null);
     if (nextMode === "global") setFocusVersion((v) => v + 1);
+    saveView(race.id, nextMode);
     setMode(nextMode);
     setNavigation((v) => v + 1);
   };
   const reset = () => {
     bodyRef.current?.scrollTo(0, 0);
+    saveView(null, "global");
     setSelectedId(null);
     setMode("global");
     setNavigation((v) => v + 1);
@@ -214,22 +243,8 @@ export function GlobeHomepage({
         <SiteHeader
           label={path === "/" ? "主要导航" : "首页主导航"}
           disabled={compact && expanded}
-        >
-          <label>
-            选择赛站
-            <select
-              aria-label="导航选择赛事"
-              value={race.id}
-              onChange={(event) => select(event.target.value)}
-            >
-              {races.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {raceCopy(r).round} · {raceCopy(r).name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </SiteHeader>
+          eventId={entry.eventId}
+        />
         <div className={styles.controls} inert={compact && expanded}>
           {webgl === "supported" && (
             <div className={styles.viewRail} role="group" aria-label="地球视角">
@@ -258,13 +273,11 @@ export function GlobeHomepage({
               当前站
             </button>
           )}
-          <Link
-            href="/atlas-v2"
-            className={styles.atlas}
-            aria-label="探索 Atlas"
-          >
-            探索 Atlas <Icon name="arrow" size={16} />
-          </Link>
+          {webgl === "supported" && (
+            <button className={styles.locate} onClick={() => navigate("station-focus")} aria-label="定位当前站">
+              <Icon name="pin" size={16} /> 定位
+            </button>
+          )}
         </div>
         <button
           className={styles.panelToggle}
@@ -294,9 +307,6 @@ export function GlobeHomepage({
         {!compact && (
           <SeasonRail events={events} selected={entry} onSelect={select} />
         )}
-        <div inert={compact && expanded} className={styles.dock}>
-          {now && !expanded && <MobileRaceDock race={entry} now={now} />}
-        </div>
       </main>
     </div>
   );

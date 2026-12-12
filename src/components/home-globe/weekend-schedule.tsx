@@ -117,9 +117,9 @@ export function WeekendSchedule({
       </div>
       <CircuitFacts entry={entry} />
       <nav className={styles.dataLinks} aria-label="赛事数据入口">
-        <Link href="/live">实时计时</Link>
-        <Link href="/results">近期成绩</Link>
-        <Link href="/standings">积分榜</Link>
+        <Link prefetch={false} href={{pathname:"/weather",query:{event:entry.eventId}}}>赛道天气</Link>
+        <Link prefetch={false} href={{pathname:"/results",query:{event:entry.eventId}}}>本站成绩</Link>
+        <Link prefetch={false} href={{pathname:"/race-control",query:{event:entry.eventId}}}>赛会控制</Link>
       </nav>
     </>
   );

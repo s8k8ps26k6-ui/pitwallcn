@@ -286,3 +286,13 @@
     justify-self: start;
   }
 }
+.station { position:relative; }
+.save { position:absolute; inset:50% 0 auto auto; transform:translateY(-50%); width:44px; height:44px; font-size:1.35rem; color:var(--color-muted); }
+.save:is(:hover,[aria-pressed="true"]) { color:var(--color-accent); }
+.empty { padding:3rem 0; color:var(--color-muted); }
+@media (max-width:700px) {
+  .row { padding-right:44px; }
+  .row > span:last-child { display:none; }
+  .tools { flex-wrap:wrap; }
+  .tools > div { gap:.7rem; }
+}

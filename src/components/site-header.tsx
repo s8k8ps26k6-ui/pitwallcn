@@ -2,50 +2,31 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HomeBrandLink } from "./home-brand-link";
 import { Icon } from "./icon";
 import s from "./site-header.module.css";
 
-const home = ["/", "首页"] as const;
-const calendar = ["/schedule", "赛历"] as const;
-const weekend = ["/race-weekend", "单站复盘"] as const;
-const results = ["/results", "比赛结果"] as const;
-const standings = ["/standings", "积分榜"] as const;
-const drivers = ["/drivers", "车手"] as const;
-
-const primary = [home, calendar, weekend, results, standings, drivers];
-const groups = [
-  ["赛季", [home, calendar, ["/atlas-v2", "Atlas 地图"], standings, drivers]],
-  [
-    "比赛",
-    [
-      ["/live", "实时计时"],
-      results,
-      weekend,
-      ["/race-control", "赛会控制"],
-      ["/lap-analysis", "圈速分析"],
-      ["/weather", "赛道天气"],
-    ],
-  ],
-  [
-    "更多",
-    [
-      ["/news", "赛事资讯"],
-      ["/project", "项目记录"],
-    ],
-  ],
+const primary = [
+  ["/results","比赛结果"], ["/standings","积分榜"], ["/drivers","车手"], ["/news","F1 资讯"]
 ] as const;
 
 type Props = {
   label?: string;
   disabled?: boolean;
-  children?: ReactNode;
+  eventId?: string;
 };
 
-export function SiteHeader({ label = "主导航", disabled, children }: Props) {
+export function SiteHeader({ label = "主导航", disabled, eventId }: Props) {
   const pathname = usePathname();
   const path = pathname.startsWith("/home-next") ? "/" : pathname;
+  const [scope, setScope] = useState<string>();
+  useEffect(() => {
+    const current = new URLSearchParams(location.search).get("event");
+    setScope(eventId ?? path.match(/^\/races\/2026\/([a-z-]+-gp-2026)/)?.[1] ?? current ?? undefined);
+  }, [eventId,path]);
+  const linkTo = (pathname: string) => scope && (pathname === "/results" || pathname === "/schedule")
+    ? {pathname,query:{event:scope}} : {pathname};
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -85,27 +66,24 @@ export function SiteHeader({ label = "主导航", disabled, children }: Props) {
           <span translate="no">LAPMETRY</span>
         </HomeBrandLink>
         <div className={s.primary}>
+          <Link href={linkTo("/schedule")} aria-current={active("/schedule")}>赛历</Link>
           {primary.map(([href, name]) => (
-            <Link key={href} href={href} aria-current={active(href)}>
+            <Link key={href} prefetch={false} href={linkTo(href)} aria-current={active(href)}>
               {name}
             </Link>
           ))}
         </div>
         <div className={s.tools}>
-          <Link className={s.live} href="/live" aria-current={active("/live")}>
-            <Icon name="live" size={18} />
-            实时计时
-          </Link>
           <Link
             className={s.shortcut}
-            href={path === "/schedule" ? "/" : "/schedule"}
+            href={path === "/schedule" ? "/" : linkTo("/schedule")}
           >
             {path === "/schedule" ? "赛事地球" : "赛历"}
           </Link>
           <button
             ref={trigger}
             type="button"
-            aria-label={children ? "站点索引" : open ? "关闭导航" : "打开导航"}
+            aria-label={open ? "关闭导航" : "打开导航"}
             aria-expanded={open}
             aria-controls={open ? "site-menu" : undefined}
             onClick={() => setOpen((value) => !value)}
@@ -121,34 +99,12 @@ export function SiteHeader({ label = "主导航", disabled, children }: Props) {
           aria-label="移动端主导航"
           data-sheet-scroll
         >
-          {children && (
-            <div
-              className={s.select}
-              onChange={() => {
-                setOpen(false);
-                trigger.current?.focus({ preventScroll: true });
-              }}
-            >
-              {children}
-            </div>
-          )}
-          {groups.map(([heading, items]) => (
-            <section key={heading}>
-              <h2>{heading}</h2>
-              <div>
-                {items.map(([href, name]) => (
-                  <Link
-                    key={href}
-                    onClick={() => setOpen(false)}
-                    href={href}
-                    aria-current={active(href)}
-                  >
-                    {name}
-                  </Link>
-                ))}
-              </div>
-            </section>
+          {primary.map(([href,name]) => (
+            <Link key={href} onClick={() => setOpen(false)} prefetch={false} href={linkTo(href)} aria-current={active(href)}>
+              {name}<Icon name="next" size={15}/>
+            </Link>
           ))}
+          <Link className={s.archive} href="/project" onClick={() => setOpen(false)}>项目记录</Link>
         </nav>
       )}
     </header>
