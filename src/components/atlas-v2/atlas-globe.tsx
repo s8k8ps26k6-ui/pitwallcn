@@ -15,7 +15,6 @@ import {
   UnrealBloomPass,
 } from "three-stdlib";
 import {
-  angularDistanceDegrees,
   latLonToVector3,
   tangentQuaternion,
 } from "@/lib/atlas/geo";
@@ -28,7 +27,7 @@ import {
 } from "@/lib/atlas/visibility";
 import { EarthSystem, SolarDirectionalLight, useAtlasSolarDirection } from "./earth-system";
 import { AtlasControls, ViewportSync } from "./globe-camera";
-import { EARTH_RADIUS, NODE_RADIUS, EUROPE_REGION, CAMERA_FAR_DISTANCE, CAMERA_NEAR_DISTANCE, MOBILE_GLOBAL_DISTANCE } from "./scene-constants";
+import { EARTH_RADIUS, NODE_RADIUS, EUROPE_REGION, MOBILE_GLOBAL_DISTANCE } from "./scene-constants";
 import {
   ATLAS_RENDER_DEFAULTS,
   type AtlasRenderSettings,
@@ -76,7 +75,6 @@ type StationAnchor = {
 
 type InteractiveTarget = {
   id: string;
-  kind: "station" | "region";
   normal: THREE.Vector3;
   position: THREE.Vector3;
 };
@@ -303,18 +301,20 @@ function StarField({ compact, reducedMotion }: { compact: boolean; reducedMotion
   );
 }
 
+// Prefer the normal caption position. Try the other side and an extra
+// line of clearance in dense groups of circuits.
+const CAPTION_OFFSETS = [24, -24, 48, -48, 72, -72];
+
 function RaceLabel({
   anchor,
-  show,
+  stations,
   emphasis,
-  selectable,
   compact,
   onSelect,
 }: {
   anchor: StationAnchor;
-  show: boolean;
+  stations: readonly StationAnchor[];
   emphasis: NodeState;
-  selectable: boolean;
   compact: boolean;
   onSelect: (raceId: string) => void;
 }) {
@@ -323,6 +323,8 @@ function RaceLabel({
   const { camera, size } = useThree();
   const cameraDirection = useMemo(() => new THREE.Vector3(), []);
   const projected = useMemo(() => new THREE.Vector3(), []);
+  const neighbour = useMemo(() => new THREE.Vector3(), []);
+  const blockedOffsets = useRef(new Set<number>());
   const placementRef = useRef<AtlasLabelOffset | null>(null);
   const [offsetX, offsetY] = anchor.labelOffset;
   const customStyle = {
@@ -362,6 +364,7 @@ function RaceLabel({
         : null;
     const retainedPlacement = placementRef.current;
     const placement =
+      frontFacing &&
       emphasis === "selected" &&
       retainedPlacement &&
       isLabelOffsetWithinSafeViewport({
@@ -377,7 +380,7 @@ function RaceLabel({
         ? retainedPlacement
         : calculatedPlacement;
     const emphasisOpacity = emphasis === "idle" ? 0.42 : 1;
-    const target = show && placement ? emphasisOpacity : 0;
+    const target = placement ? emphasisOpacity : 0;
     opacityRef.current = THREE.MathUtils.damp(
       opacityRef.current,
       target,
@@ -388,9 +391,40 @@ function RaceLabel({
     labelRef.current.style.visibility =
       opacityRef.current < 0.015 ? "hidden" : "visible";
     labelRef.current.style.pointerEvents =
-      selectable && opacityRef.current > 0.2 ? "auto" : "none";
-    labelRef.current.dataset.atlasVisible =
-      show && placement ? "true" : "false";
+      placement && opacityRef.current > 0.2 ? "auto" : "none";
+    labelRef.current.dataset.atlasVisible = placement ? "true" : "false";
+    if (placement && (emphasis === "selected" || emphasis === "current")) {
+      // Leave room for the 24px caption and the neighbouring pin. Check
+      // both sides since Monza has Monaco below and Spielberg above it.
+      const blocked = blockedOffsets.current;
+      blocked.clear();
+      const distance = camera.position.length();
+      for (const other of stations) {
+        if (
+          other === anchor ||
+          !isSurfacePointVisible(
+            other.normal.dot(cameraDirection),
+            distance,
+            EARTH_RADIUS,
+            0.006,
+          )
+        ) continue;
+        neighbour.copy(other.position).project(camera);
+        if (Math.abs(neighbour.x - projected.x) * size.width * 0.5 > 80) continue;
+        const dy = (projected.y - neighbour.y) * size.height * 0.5;
+        for (const offset of CAPTION_OFFSETS) {
+          if (Math.abs(dy - offset) < 18) blocked.add(offset);
+        }
+      }
+      const y = (1 - projected.y) * size.height * 0.5;
+      const caption = CAPTION_OFFSETS.find(
+        (offset) =>
+          !blocked.has(offset) &&
+          y + offset >= safeInsets.top + 12 &&
+          y + offset <= size.height - safeInsets.bottom - 12,
+      );
+      labelRef.current.style.setProperty("--atlas-caption-y", `${caption ?? 24}px`);
+    }
     if (placement) {
       placementRef.current = placement;
       const [nextX, nextY] = placement;
@@ -414,7 +448,7 @@ function RaceLabel({
       center
       calculatePosition={projectLabel}
       zIndexRange={[24, 2]}
-      style={{ pointerEvents: selectable ? "auto" : "none" }}
+      style={{ pointerEvents: "auto" }}
     >
       <div
         ref={labelRef}
@@ -435,7 +469,6 @@ function RaceLabel({
         <button
           type="button"
           className={styles.raceLabelBody}
-          tabIndex={selectable ? 0 : -1}
           onClick={(event) => {
             event.stopPropagation();
             onSelect(anchor.race.id);
@@ -453,24 +486,18 @@ function RaceLabel({
 
 function RaceNode({
   anchor,
+  stations,
   state,
-  visibility,
-  showLabel,
-  labelSelectable,
   compact,
   revealDelay = 0,
-  revealVersion,
   reducedMotion,
   onSelect,
 }: {
   anchor: StationAnchor;
+  stations: readonly StationAnchor[];
   state: NodeState;
-  visibility: number;
-  showLabel: boolean;
-  labelSelectable: boolean;
   compact: boolean;
   revealDelay?: number;
-  revealVersion: number;
   reducedMotion: boolean;
   onSelect: (raceId: string) => void;
 }) {
@@ -499,9 +526,9 @@ function RaceNode({
 
   useEffect(() => {
     revealElapsedRef.current =
-      visibility > 0 && revealDelay > 0 ? 0 : Number.POSITIVE_INFINITY;
+      revealDelay > 0 ? 0 : Number.POSITIVE_INFINITY;
     visibilityRef.current = 0;
-  }, [revealDelay, revealVersion, size.height, size.width, visibility]);
+  }, [revealDelay]);
 
   useFrame(({ clock }, delta) => {
     if (revealElapsedRef.current !== Number.POSITIVE_INFINITY) {
@@ -521,7 +548,7 @@ function RaceNode({
     );
     const revealReady = revealElapsedRef.current >= revealDelay;
     const visibilityTarget =
-      revealReady && surfaceVisible && screenVisible ? visibility : 0;
+      revealReady && surfaceVisible && screenVisible ? 1 : 0;
     visibilityRef.current = THREE.MathUtils.damp(
       visibilityRef.current,
       visibilityTarget,
@@ -602,7 +629,7 @@ function RaceNode({
     if (coreMaterialRef.current) {
       const luminanceBreath = active ? 1 + (breath - 1) * 1.4 : 1;
       coreMaterialRef.current.opacity =
-        visibilityValue * (0.56 + energy * 0.38);
+        visibilityValue * (active ? 0.56 + energy * 0.38 : 0.86);
       coreMaterialRef.current.emissiveIntensity =
         (0.52 + energy * 1.1) * luminanceBreath;
       coreMaterialRef.current.color.lerp(
@@ -661,12 +688,11 @@ function RaceNode({
           />
         </mesh>
       </group>
-      {(!compact || (showLabel && state !== "idle")) ? (
+      {(!compact || state !== "idle") ? (
         <RaceLabel
           anchor={anchor}
-          show={showLabel}
+          stations={stations}
           emphasis={state}
-          selectable={labelSelectable}
           compact={compact}
           onSelect={onSelect}
         />
@@ -990,7 +1016,10 @@ function FocusParticles({
   );
 }
 
-function RaycastMagnet({
+const HOVER_RADIUS = 12;
+const TOUCH_RADIUS = 22;
+
+function GlobePicking({
   targets,
   resetKey,
   compact,
@@ -1003,15 +1032,14 @@ function RaycastMagnet({
   onHoverTarget: (targetId: string | null) => void;
   onSelectTarget: (targetId: string) => void;
 }) {
-  const hitTargetRef = useRef<THREE.Mesh>(null);
-  const { camera, gl, raycaster, size } = useThree();
+  const { camera, gl, size } = useThree();
   const pointerNdc = useRef(new THREE.Vector2(99, 99));
   const pointerInside = useRef(false);
   const pointerDown = useRef<{
     x: number;
     y: number;
     at: number;
-    pointerType: string;
+    targetId: string | null;
   } | null>(null);
   const draggingRef = useRef(false);
   const stableIdRef = useRef<string | null>(null);
@@ -1021,22 +1049,9 @@ function RaycastMagnet({
   const missSinceRef = useRef<number | null>(null);
   const lastReportedIdRef = useRef<string | null>(null);
   const suspendUntilRef = useRef(0);
-  const targetMap = useMemo(
-    () => new Map(targets.map((target) => [target.id, target])),
-    [targets],
-  );
   const projected = useMemo(() => new THREE.Vector3(), []);
-
-  const acquireRadius = useCallback(() => {
-    const mapped = THREE.MathUtils.mapLinear(
-      camera.position.length(),
-      CAMERA_NEAR_DISTANCE,
-      CAMERA_FAR_DISTANCE,
-      3.2,
-      5.5,
-    );
-    return THREE.MathUtils.clamp(mapped, 3.2, 5.5);
-  }, [camera]);
+  const cameraDirection = useMemo(() => new THREE.Vector3(), []);
+  const padding = useMemo(() => getProjectedSafePadding(size, compact), [size, compact]);
 
   const reportTarget = useCallback(
     (targetId: string | null) => {
@@ -1047,43 +1062,33 @@ function RaycastMagnet({
     [onHoverTarget],
   );
 
+  // Measure distance in CSS pixels so the touch area doesn't shrink near
+  // the horizon or with zoom. Never let a pin on the far side win a tap.
   const resolveNearestTarget = useCallback(() => {
-    if (!hitTargetRef.current) return null;
-
-    raycaster.setFromCamera(pointerNdc.current, camera);
-    const hit = raycaster.intersectObject(hitTargetRef.current, false)[0];
-    if (!hit) return null;
-
-    const surface = hit.point.clone().normalize();
-    const cameraDirection = camera.position.clone().normalize();
-    let closest: { id: string; distance: number; surface: THREE.Vector3 } | null = null;
-
+    const cameraDistance = camera.position.length();
+    cameraDirection.copy(camera.position).normalize();
+    let closest: { id: string; distance: number } | null = null;
+    let stableDistance = Infinity;
     for (const target of targets) {
-      if (
-        !isSurfacePointVisible(
-          target.normal.dot(cameraDirection),
-          camera.position.length(),
-          EARTH_RADIUS,
-          0.008,
-        )
-      ) {
-        continue;
-      }
+      if (!isSurfacePointVisible(
+        target.normal.dot(cameraDirection), cameraDistance, EARTH_RADIUS, 0.006,
+      )) continue;
       projected.copy(target.position).project(camera);
-      if (!isProjectedPointVisible(projected, getProjectedSafePadding(size, compact))) {
-        continue;
-      }
-      const distance = angularDistanceDegrees(surface, target.normal);
-      if (!closest || distance < closest.distance) {
-        closest = { id: target.id, distance, surface };
-      }
+      if (!isProjectedPointVisible(projected, padding)) continue;
+      const distance = Math.hypot(
+        (projected.x - pointerNdc.current.x) * size.width * 0.5,
+        (projected.y - pointerNdc.current.y) * size.height * 0.5,
+      );
+      if (target.id === stableIdRef.current) stableDistance = distance;
+      if (!closest || distance < closest.distance) closest = { id: target.id, distance };
     }
-
-    return closest;
-  }, [camera, compact, projected, raycaster, size, targets]);
+    return { closest, stableDistance };
+  }, [camera, cameraDirection, padding, projected, size, targets]);
 
   useEffect(() => {
     pointerInside.current = false;
+    pointerDown.current = null;
+    draggingRef.current = false;
     stableIdRef.current = null;
     stableSinceRef.current = 0;
     pendingIdRef.current = null;
@@ -1122,11 +1127,19 @@ function RaycastMagnet({
     };
     const handleDown = (event: PointerEvent) => {
       updatePointer(event);
+      if (!event.isPrimary || event.button !== 0) {
+        pointerDown.current = null;
+        return;
+      }
+      // Lock the pin under the finger before the camera can move. A drag,
+      // second finger or cancelled gesture discards the pending selection.
+      const { closest } = resolveNearestTarget();
+      const radius = event.pointerType === "touch" ? TOUCH_RADIUS : HOVER_RADIUS;
       pointerDown.current = {
         x: event.clientX,
         y: event.clientY,
         at: performance.now(),
-        pointerType: event.pointerType,
+        targetId: closest && closest.distance <= radius ? closest.id : null,
       };
       draggingRef.current = false;
       canvas.style.cursor = "grabbing";
@@ -1137,20 +1150,16 @@ function RaycastMagnet({
       const wasDragging = draggingRef.current;
       pointerDown.current = null;
       draggingRef.current = false;
-      const closest = resolveNearestTarget();
-      const travel = start
-        ? Math.hypot(event.clientX - start.x, event.clientY - start.y)
-        : Number.POSITIVE_INFINITY;
-      const elapsed = start ? performance.now() - start.at : Number.POSITIVE_INFINITY;
-      const tapThreshold = start?.pointerType === "touch" ? 10 : 7;
-      const tappedTarget =
-        closest && closest.distance <= acquireRadius() * 1.08
-          ? closest.id
-          : stableIdRef.current;
-      if (!wasDragging && travel < tapThreshold && elapsed < 520 && tappedTarget) {
-        onSelectTarget(tappedTarget);
+      const tapThreshold = event.pointerType === "touch" ? 10 : 7;
+      if (
+        start?.targetId &&
+        !wasDragging &&
+        Math.hypot(event.clientX - start.x, event.clientY - start.y) < tapThreshold &&
+        performance.now() - start.at < 520
+      ) {
+        onSelectTarget(start.targetId);
       }
-      canvas.style.cursor = tappedTarget ? "pointer" : "grab";
+      canvas.style.cursor = start?.targetId ? "pointer" : "grab";
     };
 
     canvas.addEventListener("pointermove", handleMove);
@@ -1168,25 +1177,22 @@ function RaycastMagnet({
       canvas.removeEventListener("pointercancel", handleLeave);
       canvas.style.cursor = "";
     };
-  }, [acquireRadius, gl, onSelectTarget, resolveNearestTarget]);
+  }, [gl, onSelectTarget, resolveNearestTarget]);
 
   useFrame(() => {
     const now = performance.now();
-    if (!hitTargetRef.current || now < suspendUntilRef.current) return;
+    if (now < suspendUntilRef.current) return;
     if (draggingRef.current) return;
 
-    const closest = pointerInside.current ? resolveNearestTarget() : null;
-    const acquire = acquireRadius();
+    const { closest, stableDistance } = pointerInside.current
+      ? resolveNearestTarget()
+      : { closest: null, stableDistance: Infinity };
+    const acquire = HOVER_RADIUS;
     const release = acquire * 1.45;
     const stableId = stableIdRef.current;
-    const stableTarget = stableId ? targetMap.get(stableId) : null;
-    const stableDistance =
-      closest && stableTarget
-        ? angularDistanceDegrees(closest.surface, stableTarget.normal)
-        : Number.POSITIVE_INFINITY;
     const stableAge = now - stableSinceRef.current;
 
-    if (!stableId || !stableTarget) {
+    if (!stableId) {
       if (closest && closest.distance <= acquire) {
         if (pendingIdRef.current !== closest.id) {
           pendingIdRef.current = closest.id;
@@ -1205,7 +1211,7 @@ function RaycastMagnet({
       pendingIdRef.current = null;
       missSinceRef.current = null;
     } else if (closest && closest.distance <= acquire) {
-      const switchMargin = Math.min(0.65, acquire * 0.15);
+      const switchMargin = acquire * 0.15;
       const hasClearAdvantage =
         stableDistance > release || stableDistance - closest.distance >= switchMargin;
       if (hasClearAdvantage && stableAge >= 220) {
@@ -1244,17 +1250,7 @@ function RaycastMagnet({
     }
   });
 
-  return (
-    <mesh ref={hitTargetRef}>
-      <sphereGeometry args={[EARTH_RADIUS + 0.035, 48, 32]} />
-      <meshBasicMaterial
-        transparent
-        opacity={0}
-        depthWrite={false}
-        colorWrite={false}
-      />
-    </mesh>
-  );
+  return null;
 }
 
 function SubtleBloom({ enabled, strength }: { enabled: boolean; strength: number }) {
@@ -1352,7 +1348,6 @@ function AtlasScene({
   const europeEntry = useMemo<InteractiveTarget>(
     () => ({
       id: EUROPE_ENTRY_ID,
-      kind: "region",
       normal: europeNormal,
       position: europeNormal.clone().multiplyScalar(NODE_RADIUS),
     }),
@@ -1386,31 +1381,22 @@ function AtlasScene({
   useEffect(() => {
     onSceneReady();
   }, [onSceneReady]);
+  // Share one set of pins between rendering and picking. In station view
+  // the user can rotate to any circuit without leaving the current focus.
+  const visibleStations = useMemo(() => {
+    if (europeOverview) return [];
+    if (viewMode === "europe-focus") return europeAnchors;
+    if (viewMode === "station-focus") return stationAnchors;
+    return stationAnchors.filter((anchor) => anchor.race.region !== EUROPE_REGION);
+  }, [europeOverview, viewMode, europeAnchors, stationAnchors]);
   const interactiveTargets = useMemo<InteractiveTarget[]>(() => {
     if (europeOverview) return [europeEntry];
-    if (isEuropeContext) {
-      return europeAnchors.map((anchor) => ({
-        id: anchor.race.id,
-        kind: "station" as const,
-        normal: anchor.normal,
-        position: anchor.position,
-      }));
-    }
-    return stationAnchors
-      .filter((anchor) => anchor.race.region !== EUROPE_REGION)
-      .map((anchor) => ({
-        id: anchor.race.id,
-        kind: "station" as const,
-        normal: anchor.normal,
-        position: anchor.position,
-      }));
-  }, [
-    europeAnchors,
-    europeEntry,
-    isEuropeContext,
-    stationAnchors,
-    europeOverview,
-  ]);
+    return visibleStations.map((anchor) => ({
+      id: anchor.race.id,
+      normal: anchor.normal,
+      position: anchor.position,
+    }));
+  }, [europeOverview, europeEntry, visibleStations]);
 
   return (
     <>
@@ -1432,52 +1418,30 @@ function AtlasScene({
         renderSettings={renderSettings}
       />
       <EuropePlate active={isEuropeContext} reducedMotion={reducedMotion} />
-      {!europeOverview && stationAnchors.map((anchor) => {
+      {visibleStations.map((anchor) => {
         const { race } = anchor;
         const hovered = hoveredTargetId === race.id;
         const selected = selectedRace?.id === race.id;
         const current = currentRace.id === race.id;
-        const visibility =
-          viewMode === "global"
-            ? race.region === EUROPE_REGION
-              ? 0
-              : 1
-            : isEuropeContext
-              ? race.region === EUROPE_REGION
-                ? 1
-                : 0
-              : selected
-                ? 1
-                : race.region === EUROPE_REGION
-                  ? 0
-                  : 0.16;
         const nodeState: NodeState = selected
           ? "selected"
           : hovered
             ? "hovered"
-            : current && visibility > 0.5
+            : current
               ? "current"
               : "idle";
-        // Keep every visible circuit identifiable; current/hovered/selected
-        // states only change emphasis, not whether its label exists.
-        const showLabel = visibility > 0;
-        const labelSelectable = showLabel && visibility > 0.2;
-
         return (
           <RaceNode
             key={race.id}
             anchor={anchor}
+            stations={visibleStations}
             state={nodeState}
-            visibility={visibility}
-            showLabel={showLabel}
-            labelSelectable={labelSelectable}
             compact={compact}
             revealDelay={
               viewMode === "europe-focus" && race.region === EUROPE_REGION
                 ? 0.34 + (race.round % 3) * 0.04
                 : 0
             }
-            revealVersion={navigationVersion}
             reducedMotion={reducedMotion}
             onSelect={onSelectTarget}
           />
@@ -1496,7 +1460,7 @@ function AtlasScene({
         reducedMotion={reducedMotion}
         compact={compact}
       />
-      <RaycastMagnet
+      <GlobePicking
         targets={interactiveTargets}
         resetKey={`${viewMode}:${navigationVersion}`}
         compact={compact}

@@ -209,7 +209,7 @@
   top: -22px;
 }
 .labels .raceLabelBody {
-  top: 24px;
+  top: var(--atlas-caption-y, 24px);
 }
 .labels .raceLabelMeta {
   color: #d2d6de;

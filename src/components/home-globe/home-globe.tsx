@@ -134,11 +134,11 @@ export function GlobeHomepage() {
         setNavigation((v) => v + 1);
         return;
       }
-      const overview =
-        mode === "global" ||
-        (mode === "station-focus" && race.region !== "EUROPE");
+      // Only group Europe at world scale. A focused selection flies directly
+      // to the next circuit, even when it crosses a regional boundary.
       const enterRegion =
-        overview && races.find((item) => item.id === id)?.region === "EUROPE";
+        mode === "global" &&
+        races.find((item) => item.id === id)?.region === "EUROPE";
       setHoveredId(null);
       saveView(id, enterRegion ? "global" : "station-focus");
       setSelectedId(id);
@@ -148,7 +148,7 @@ export function GlobeHomepage() {
       setPanelOpen(true);
       bodyRef.current?.scrollTo(0, 0);
     },
-    [bodyRef, mode, race.id, race.region, races],
+    [bodyRef, mode, race.id, races],
   );
   const navigate = (nextMode: AtlasViewMode) => {
     setHoveredId(null);
@@ -200,7 +200,7 @@ export function GlobeHomepage() {
           aria-describedby="home-globe-help"
         >
           <span id="home-globe-help" className={styles.srOnly}>
-            拖动旋转地球，双指或滚轮缩放。也可以通过导航菜单直接选择赛事。
+            拖动旋转地球，双指或滚轮缩放。点选地图上的赛站或通过 ROUND 切换赛事。
           </span>
           {webgl === "blocked" && fallback}
           {now && webgl === "supported" && (

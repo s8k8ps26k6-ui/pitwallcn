@@ -17,15 +17,6 @@ export function latLonToVector3(
   );
 }
 
-export function angularDistanceDegrees(a: THREE.Vector3, b: THREE.Vector3) {
-  const dot = THREE.MathUtils.clamp(
-    a.clone().normalize().dot(b.clone().normalize()),
-    -1,
-    1,
-  );
-  return Math.acos(dot) / DEG_TO_RAD;
-}
-
 export function tangentQuaternion(normal: THREE.Vector3) {
   return new THREE.Quaternion().setFromUnitVectors(
     new THREE.Vector3(0, 0, 1),
