@@ -1,0 +1,107 @@
+.season {
+  position: absolute;
+  inset: auto var(--side) 0;
+  height: var(--bottom);
+}
+.season header,
+.season a,
+.strip button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.season h2 {
+  font-size: 1.08rem;
+  font-weight: 610;
+}
+.season h2 small {
+  font: 520 0.93rem var(--font-display);
+  color: var(--color-muted);
+  margin-left: 0.45rem;
+}
+.season a {
+  color: var(--color-ink-2);
+  min-height: 44px;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+.strip {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 25%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-rule-2) transparent;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  margin-top: 0.6rem;
+}
+.strip button {
+  position: relative;
+  scroll-snap-align: start;
+  text-align: left;
+  gap: 0.5rem;
+  padding: 1.25rem clamp(0.7rem, 1.5cqw, 2rem);
+  color: var(--color-muted);
+  border-top: 1px solid var(--color-rule-2);
+  font-size: 0.84rem;
+}
+.strip button:focus-visible {
+  outline-offset: -3px;
+}
+.strip b {
+  color: var(--color-ink-2);
+  margin-right: 0.65rem;
+  letter-spacing: 0.05em;
+}
+.strip strong {
+  display: block;
+  color: var(--color-ink);
+  margin-top: 0.44rem;
+  font-weight: 580;
+  font-size: clamp(0.95rem, 1.28cqw, 1.2rem);
+}
+.strip button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 1px var(--color-accent);
+  background: linear-gradient(to bottom, #ff734615, transparent);
+}
+.strip button[aria-pressed="true"] :is(.trace, b),
+.strip button:hover :is(.trace, strong),
+.season a:hover {
+  color: var(--color-accent);
+}
+.trace {
+  width: clamp(2.5rem, 4.8cqw, 4.7rem);
+  height: 4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.trace polyline {
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+}
+@container (max-width:1100px) {
+  .strip {
+    grid-auto-columns: 33.333%;
+  }
+}
+@container (max-height:740px) {
+  .strip {
+    margin-top: 0;
+  }
+  .strip button {
+    padding-block: 0.6rem;
+  }
+  .trace {
+    height: 3.2rem;
+  }
+}
+@container (max-width:800px) or (max-height:540px) {
+  .season {
+    display: none;
+  }
+}

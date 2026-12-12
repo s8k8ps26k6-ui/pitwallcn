@@ -57,9 +57,9 @@ export function useRaceSheet(compact: boolean, motion: 'classic' | 'spring' = 'c
         animation.current = sheet.animate(frames, {duration: 32000 / 60, easing: 'linear'});
       }
     }
-    if (target === 'collapsed' && compact && bodyRef.current) {
+    if (target === 'collapsed' && bodyRef.current) {
       // Never leave focus inside content that is about to become inert.
-      if (bodyRef.current.contains(document.activeElement)) zoneRef.current?.querySelector('button')?.focus({ preventScroll: true });
+      if (bodyRef.current.contains(document.activeElement)) zoneRef.current?.querySelector<HTMLButtonElement>('[data-sheet-handle]')?.focus({ preventScroll: true });
       bodyRef.current.scrollTop = 0;
     }
     setStop(target);

@@ -9,17 +9,20 @@
   overscroll-behavior: none;
 }
 .root {
+  /* Match the opaque WebGL clear colour. */
   --field: #01040a;
   --color-paper: var(--field);
   --side: max(var(--gutter), (100% - 82rem) / 2);
   --top: calc(var(--nav-height) + env(safe-area-inset-top));
   --bottom: clamp(10.5rem, 20cqh, 13rem);
-  --column: min(42cqw, 37rem);
+  --column: min(41cqw, 37rem);
   position: absolute;
   inset: 0;
   isolation: isolate;
   overflow: clip;
-  background: var(--field);
+  background:
+    radial-gradient(ellipse 44% 65% at 0% 47%, #0b1421, transparent 88%),
+    var(--field);
   color: var(--color-ink);
   color-scheme: dark;
 }
@@ -54,26 +57,10 @@
   transition: transform 0.4s var(--ease-out);
 }
 .controls,
-.viewRail,
 .controls a,
 .controls button,
 .panelToggle,
-.edition,
-.arrows,
-.arrows button,
-.raceTitle,
-.meta,
-.meta span,
-.actions,
-.actions :is(a, button),
-.sectionHeading,
-.sectionHeading button,
-.timeline li,
-.facts,
-.dataLinks,
-.season header,
-.season a,
-.strip button {
+.viewRail {
   display: flex;
   align-items: center;
 }
@@ -94,31 +81,46 @@
   right: var(--side);
   gap: 1.4rem;
 }
-.controls :is(a, button),
-.dataLinks a,
-.season header a,
-.sectionHeading button {
+.controls :is(a, button) {
   min-height: 44px;
   gap: 0.45rem;
 }
 .viewRail {
-  gap: 0.9rem;
+  background: #141922;
+  border-radius: var(--radius-pill);
+  padding: 0 0.18rem;
 }
 .viewRail button {
   position: relative;
-  min-width: 44px;
+  min-width: 3.35rem;
+  padding: 0 0.55rem;
   justify-content: center;
+  isolation: isolate;
 }
 .viewRail button[aria-pressed="true"] {
   color: var(--color-ink);
 }
-.viewRail button[aria-pressed="true"]::after {
+.viewRail button[aria-pressed="true"]::before {
   content: "";
   position: absolute;
-  bottom: 0.28rem;
-  height: 2px;
-  background: var(--color-accent);
-  width: 1.1rem;
+  inset: 4px 0;
+  border-radius: var(--radius-pill);
+  background: #303641;
+  z-index: -1;
+}
+.controls :is(a, button):hover,
+.panelToggle:hover {
+  color: var(--color-focus);
+}
+@container (max-width:365px) {
+  .viewRail button {
+    padding: 0 0.36rem;
+    min-width: 44px;
+  }
+  .controls .reset svg,
+  .controls .atlas svg {
+    display: none;
+  }
 }
 .atlas {
   color: var(--color-ink-2);
@@ -164,413 +166,27 @@
   color: var(--color-muted);
   font-size: 0.8rem;
 }
-.sheet {
-  position: absolute;
-  z-index: 4;
-  inset: calc(var(--top) + 4rem) auto var(--bottom) var(--side);
-  width: var(--column);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-rule-2) transparent;
-}
-.gestureZone {
-  position: relative;
-  flex: none;
-  padding: 1rem 0 3rem;
-}
-.peekMeasure {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 0;
-  pointer-events: none;
-}
-.edition {
-  gap: 0.85rem;
-  font-size: 0.88rem;
-  color: var(--color-ink-2);
-  font-weight: 500;
-}
-.edition span:nth-child(2),
-.strip b,
-.english {
-  font-family: var(--font-display);
-  font-variation-settings: "wdth" 112;
-}
-.edition span:nth-child(2) {
-  color: var(--color-ink);
-  font-size: 0.86rem;
-  letter-spacing: 0.085em;
-  font-weight: 660;
-}
-.edition i {
-  height: 0.85rem;
-  width: 1px;
-  background: var(--color-rule-2);
-}
-.arrows,
-.mobileTrace {
-  display: none;
-}
-.arrows button {
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-}
-.raceTitle {
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin: 1.45rem 0 0.85rem;
-}
-.raceTitle h1 {
-  font: 710 clamp(2.5rem, min(4.48cqw, 8.5cqh), 4.5rem)/1.16 var(--font-display);
-  letter-spacing: -0.052em;
-  text-wrap: balance;
-  margin-left: -0.04em;
-}
-.english {
-  color: var(--color-muted);
-  font-size: clamp(0.86rem, 1.15cqw, 1.12rem);
-  font-weight: 500;
-  letter-spacing: 0.115em;
-  text-transform: uppercase;
-}
-.meta {
-  gap: 0.8rem 1.45rem;
-  flex-wrap: wrap;
-  color: var(--color-ink-2);
-  margin-top: 2rem;
-  font-size: 0.96rem;
-}
-.meta span {
-  gap: 0.55rem;
-}
-.meta svg {
-  color: var(--color-muted);
-}
-.next {
-  margin-top: 0.75rem;
-  color: var(--color-accent);
-  font-size: 0.88rem;
-}
-.actions {
-  margin-top: 2.4rem;
-  gap: 2rem;
-}
-.actions :is(a, button) {
-  min-height: 3.1rem;
-  font-weight: 560;
-  font-size: 0.96rem;
-  gap: 0.7rem;
-  justify-content: center;
-  transition:
-    background 0.16s,
-    color 0.16s,
-    transform 0.16s;
-}
-.actions .detail {
-  padding-inline: 1.45rem;
-  background: var(--color-ink);
-  color: #101113;
-  font-weight: 650;
-  gap: 1.8rem;
-  border-radius: var(--radius-control);
-}
-.actions .detail:hover {
-  background: #e5e5e5;
-}
-.actions :is(a, button):active {
-  transform: scale(0.98);
-}
-.root
-  :is(
-    .expand,
-    .dataLinks a,
-    .panelToggle,
-    .controls a,
-    .controls button,
-    .season header a,
-    .sectionHeading button,
-    .arrows button:not(:disabled)
-  ):hover {
-  color: var(--color-accent);
-}
-.sheetBody {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-rule-2) transparent;
-  padding: 0 1rem 1.4rem 0;
-}
-.sheetBody h2,
-.season h2 {
-  font-size: 1.2rem;
-  font-weight: 640;
-  letter-spacing: -0.022em;
-}
-.sectionHeading,
-.timeline li,
-.season header,
-.strip button {
-  justify-content: space-between;
-}
-.sectionHeading {
-  gap: 0.8rem;
-  color: var(--color-muted);
-  font-size: 0.83rem;
-  min-height: 3rem;
-}
-.sectionHeading h2 {
-  color: var(--color-ink);
-}
-.timeline {
-  margin: 0 0 1.45rem;
-}
-.timeline li {
-  gap: 1rem;
-  min-height: 3.15rem;
-  border-bottom: 1px solid var(--color-rule);
-}
-.timeline strong {
-  font-weight: 500;
-  font-size: 0.95rem;
-}
-.timeline li > span,
-.timeline time,
-.note,
-.facts dt,
-.facts small {
-  font-size: 0.86rem;
-  color: var(--color-muted);
-}
-.timeline li[data-next="true"] time {
-  color: var(--color-accent);
-}
-.note {
-  margin: 0.38rem 0 1.4rem;
-}
-.facts {
-  gap: 1rem 2.2rem;
-  flex-wrap: wrap;
-  margin: 0 0 1.5rem;
-}
-.facts dd {
-  font-size: 1.25rem;
-  font-weight: 550;
-  margin-top: 0.25rem;
-}
-.dataLinks {
-  gap: 1.5rem;
-  color: var(--color-ink-2);
-  font-size: 0.875rem;
-}
-.dataLinks a {
-  display: inline-flex;
-  align-items: center;
-}
-.season {
-  position: absolute;
-  z-index: 3;
-  inset: auto var(--side) 0;
-  height: var(--bottom);
-}
-.season h2 small {
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--color-muted);
-  margin-left: 0.5rem;
-}
-.season header a {
-  color: var(--color-ink-2);
-  font-size: 0.87rem;
-}
-.strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 0.9rem;
-}
-.strip button {
-  position: relative;
-  border-top: 1px solid var(--color-rule-2);
-  padding: 1.5rem clamp(1rem, 2cqw, 2rem);
-  text-align: left;
-  gap: 0.5rem;
-  color: var(--color-muted);
-  font-size: 0.83rem;
-}
-.strip button:first-child {
-  padding-left: 0;
-}
-.strip button:last-child {
-  padding-right: 0;
-}
-.strip b {
-  color: var(--color-ink-2);
-  font-size: 0.865rem;
-  margin-right: 0.7rem;
-}
-.strip strong {
-  display: block;
-  font-size: clamp(1rem, 1.28cqw, 1.2rem);
-  font-weight: 570;
-  color: var(--color-ink);
-  margin-top: 0.48rem;
-  letter-spacing: -0.022em;
-}
-.strip button[aria-pressed="true"] {
-  border-color: var(--color-accent);
-}
-.strip button[aria-pressed="true"]::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: var(--color-accent);
-}
-.strip button[aria-pressed="true"] :is(.trace, b),
-.strip button:hover :is(.trace, strong) {
-  color: var(--color-accent);
-}
-.trace,
-.mobileTrace {
-  width: clamp(2.8rem, 4.3cqw, 4.4rem);
-  overflow: visible;
-  color: var(--color-ink-2);
-  transition: color 0.16s;
-}
-.trace polyline,
-.mobileTrace polyline {
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linejoin: round;
-  fill: none;
-  vector-effect: non-scaling-stroke;
-}
+
 .dock {
   display: none;
 }
 @container (min-width:801px) {
-  .root[data-panel="closed"] .sheet {
-    visibility: hidden;
-  }
   .root[data-panel="closed"] .globe {
     transform: translateX(-30.65%);
-  }
-  .sheet[data-stop="collapsed"] .sheetBody {
-    display: none;
-  }
-  .sheet[data-stop="expanded"] {
-    justify-content: start;
-  }
-  .sheet[data-stop="expanded"] .gestureZone {
-    padding-block: 0.75rem 1rem;
-  }
-  .sheet[data-stop="expanded"] .raceTitle {
-    margin: 0.65rem 0;
-  }
-  .sheet[data-stop="expanded"] h1 {
-    font-size: clamp(1.8rem, 2.6cqw, 2.75rem);
-  }
-  .sheet[data-stop="expanded"] :is(.english, .meta) {
-    display: none;
-  }
-  .sheet[data-stop="expanded"] .actions {
-    margin-top: 1rem;
-  }
-  .sheet[data-stop="expanded"] .actions :is(a, button) {
-    min-height: 44px;
-    font-size: 0.89rem;
-  }
-}
-@container (max-width:1080px) {
-  .strip button {
-    padding-inline: 1rem;
-  }
-  .strip .trace {
-    width: 2.6rem;
-  }
-  .controls {
-    gap: 0.8rem;
-  }
-  .meta {
-    gap: 0.75rem;
-    font-size: 0.86rem;
-  }
-}
-@container (max-height:740px) and (min-width:801px) {
-  .root {
-    --bottom: 8.5rem;
-  }
-  .strip {
-    margin-top: 0.2rem;
-  }
-  .strip button {
-    padding-block: 1.05rem;
-  }
-  .gestureZone {
-    padding: 0.6rem 0 1rem;
-  }
-  .actions,
-  .meta {
-    margin-top: 1.2rem;
-  }
-  .panelToggle,
-  .controls {
-    top: var(--top);
-  }
-  .sheet {
-    top: calc(var(--top) + 2.75rem);
-    justify-content: safe center;
-  }
-  .sheet[data-stop="expanded"] {
-    display: block;
-  }
-  .sheetBody {
-    overflow: visible;
-  }
-}
-@container (max-height:540px) and (min-width:801px) {
-  .root {
-    --bottom: 0rem;
-    --nav-height: 3.5rem;
-  }
-  .season,
-  .english {
-    display: none;
-  }
-  .arrows {
-    display: flex;
-    margin-left: auto;
-  }
-  .raceTitle {
-    margin: 0.3rem 0;
-  }
-  .actions,
-  .meta {
-    margin-top: 0.8rem;
-  }
-  .globe {
-    top: calc(var(--top) + 2.5rem);
   }
 }
 @container (max-width:800px) {
   .root {
+    background: var(--field);
     --bottom: calc(17.5rem + env(safe-area-inset-bottom));
     --nav-height: 4rem;
     --gutter: clamp(1.05rem, 5.35cqw, 2rem);
   }
-  .panelToggle,
-  .season,
-  .english {
+  .panelToggle {
     display: none;
   }
   .globe {
-    inset: calc(var(--top) + 2.65rem) 0 var(--bottom);
+    inset: calc(var(--top) + 3rem) 0 var(--bottom);
   }
   .globe[inert] {
     --atlas-label-display: none;
@@ -579,11 +195,8 @@
     top: var(--top);
     left: var(--gutter);
     right: var(--gutter);
-    font-size: 0.83rem;
-    gap: 0.8rem;
-  }
-  .viewRail {
-    gap: 0.85rem;
+    font-size: 0.84rem;
+    gap: 0.65rem;
   }
   .atlas {
     margin-left: auto;
@@ -592,7 +205,7 @@
     display: none;
   }
   .loading {
-    top: 32%;
+    top: 30%;
     left: 0;
     right: 0;
     text-align: center;
@@ -600,164 +213,35 @@
   .root[data-sheet="expanded"] .controls {
     visibility: hidden;
   }
-  .sheet {
-    inset: 0;
-    z-index: 10;
-    width: auto;
-    overflow: visible;
-    justify-content: start;
-    background: var(--color-paper-2);
-    border-radius: 1.55rem 1.55rem 0 0;
-    transform: translate3d(0, calc(100% - var(--bottom)), 0);
-  }
-  .gestureZone {
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-    padding: 1rem var(--gutter) calc(4.7rem + env(safe-area-inset-bottom));
-  }
-  .gestureZone::before {
-    content: "";
-    position: absolute;
-    top: 0.65rem;
-    left: calc(50% - 1.25rem);
-    height: 4px;
-    width: 2.5rem;
-    border-radius: 2rem;
-    background: #56595e;
-  }
-  .edition,
-  .edition span:nth-child(2) {
-    font-size: 0.77rem;
-    gap: 0.6rem;
-  }
-  .arrows {
-    display: flex;
-    margin-left: auto;
-    margin-right: -0.75rem;
-  }
-  .raceTitle {
-    margin: 0.18rem 0 0.65rem;
-  }
-  .raceTitle h1 {
-    font-size: clamp(1.6rem, 7.4cqw, 2.25rem);
-  }
-  .mobileTrace {
-    display: block;
-    color: var(--color-accent);
-    width: 3rem;
-    height: 2.35rem;
-  }
-  .meta {
-    font-size: 0.83rem;
-    gap: 0.4rem 1rem;
-    margin: 0;
-  }
-  .meta span {
-    gap: 0.33rem;
-  }
-  .meta svg {
-    width: 15px;
-  }
-  .actions {
-    gap: 0.7rem;
-    margin-top: 1.35rem;
-  }
-  .actions :is(a, button) {
-    min-height: 2.85rem;
-    flex: 1;
-    font-size: 0.92rem;
-  }
-  .actions .detail {
-    padding-inline: 0.5rem;
-    gap: 1.15rem;
-    order: 2;
-    background: var(--color-paper-3);
-    color: var(--color-ink);
-  }
-  .actions .detail:hover {
-    background: var(--color-rule-2);
-  }
-  .actions .expand {
-    background: var(--color-ink);
-    color: var(--color-paper);
-    border-radius: var(--radius-control);
-  }
-  .root .actions button.expand:hover {
-    color: var(--color-paper);
-  }
-  .sheetBody {
-    padding: 0.2rem var(--gutter) max(1.5rem, env(safe-area-inset-bottom));
-    touch-action: pan-y;
-  }
-  .sheet[data-dragging],
-  .sheet[data-stop="expanded"] {
-    z-index: 110;
-  }
-  .sheet[data-stop="expanded"] {
-    border-radius: 0;
-  }
-  .sheet[data-stop="expanded"] .gestureZone {
-    margin-top: env(safe-area-inset-top);
-  }
-  .sheetBody {
-    margin-top: calc(-3.7rem - env(safe-area-inset-bottom));
-    position: relative;
-  }
-  .sheet[data-stop="collapsed"] .sheetBody {
-    pointer-events: none;
-  }
-  .dock {
+  .dock:not([inert]) {
     display: block;
     position: absolute;
     inset: auto 0 0;
     z-index: 15;
   }
-  .dock[inert] {
-    display: none;
+}
+@container (min-width:801px) and (max-height:740px) {
+  .root {
+    --bottom: 8.5rem;
+  }
+  .panelToggle,
+  .controls {
+    top: var(--top);
+  }
+}
+@container (min-width:801px) and (max-height:540px) {
+  .root {
+    --bottom: 0rem;
+    --nav-height: 3.5rem;
+  }
+  .globe {
+    top: calc(var(--top) + 2.75rem);
   }
 }
 @container (max-width:800px) and (max-height:740px) {
   .root {
-    --bottom: calc(15.2rem + env(safe-area-inset-bottom));
+    --bottom: calc(15.5rem + env(safe-area-inset-bottom));
   }
-  .gestureZone {
-    padding-top: 0.65rem;
-    padding-bottom: calc(4.3rem + env(safe-area-inset-bottom));
-  }
-  .gestureZone::before {
-    top: 0.45rem;
-  }
-  .raceTitle {
-    margin: 0 0 0.3rem;
-  }
-  .actions {
-    margin-top: 0.85rem;
-  }
-  .edition,
-  .edition span:nth-child(2) {
-    font-size: 0.72rem;
-  }
-  .edition {
-    gap: 0.45rem;
-  }
-  .meta {
-    font-size: 0.78rem;
-    gap: 0.5rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .globe,
-  .root .actions :is(a, button) {
-    transition: none;
-  }
-  .root .actions :is(a, button):active {
-    transform: none;
-  }
-}
-
-.edition span:nth-child(2) {
-  white-space: nowrap;
 }
 @container (max-width:800px) and (max-height:480px) {
   .root {
@@ -765,56 +249,15 @@
     --bottom: 0rem;
   }
   .globe {
-    inset: calc(var(--top) + 2.65rem) 0 0 48%;
+    inset: calc(var(--top) + 2.75rem) 0 0 48%;
   }
-  .sheet {
-    width: 49%;
-    background: var(--field);
-    border-radius: 0;
-    top: calc(var(--top) + 2.8rem);
-    bottom: 3.8rem;
-    overflow: auto;
-  }
-  .sheet[data-stop="collapsed"] {
-    transform: none !important;
-  }
-  .sheet[data-stop="expanded"] {
-    width: 100%;
-    inset: 0;
-    background: var(--color-paper-2);
-  }
-  .sheet[data-stop="collapsed"] .sheetBody,
-  .sheet[data-stop="collapsed"] .gestureZone::before {
-    display: none;
-  }
-  .gestureZone {
-    padding: 0.2rem 1rem 0.3rem var(--gutter);
-  }
-  .sheet[data-stop="expanded"] .gestureZone {
-    padding-top: 0.75rem;
-  }
-  .sheetBody {
-    margin-top: 0;
-    flex: none;
-  }
-  .mobileTrace {
-    display: none;
-  }
-  .raceTitle h1 {
-    font-size: 1.45rem;
-  }
-  .actions {
-    margin-top: 0.65rem;
-  }
-  .actions :is(a, button) {
-    font-size: 0.82rem;
-    gap: 0.4rem;
-  }
-  .arrows button {
-    width: 44px;
-  }
-  .dock {
+  .dock:not([inert]) {
     width: 49%;
     right: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .globe {
+    transition: none;
   }
 }

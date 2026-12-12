@@ -7,8 +7,7 @@
     position: absolute;
     z-index: 80;
     inset: auto 0 0;
-    background: var(--color-paper-2);
-    border-top: 1px solid var(--color-rule-2);
+    background: var(--color-paper);
     padding-bottom: env(safe-area-inset-bottom);
   }
   .bar,
@@ -73,7 +72,6 @@
     margin-top: 1rem;
   }
   .pulseGrid div {
-    border-top: 1px solid var(--color-rule-2);
     min-height: 3rem;
   }
   .pulseGrid strong,

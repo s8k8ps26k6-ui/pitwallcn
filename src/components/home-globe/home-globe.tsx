@@ -3,38 +3,34 @@
 import {
   Component,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { getSeasonRaceSelection2026 } from "@/lib/atlas/season-2026";
+import { getSeasonRaces } from "@/lib/atlas/race-detail";
+import { ATLAS_RENDER_DEFAULTS } from "@/lib/atlas/render-settings";
 import {
   AtlasGlobe,
   EUROPE_ENTRY_ID,
   type AtlasViewMode,
 } from "../atlas-v2/atlas-globe";
 import {
-  getSeason2026,
-  getSeasonRaceSelection2026,
-} from "@/lib/atlas/season-2026";
-import {
-  getLocalCalendarEntry,
-  getSeasonCalendarEntries2026,
-} from "@/lib/atlas/events-2026";
-import { getCircuitForRace } from "@/lib/atlas/circuit-registry";
-import { ATLAS_RENDER_DEFAULTS } from "@/lib/atlas/render-settings";
-import { getSessionLabel } from "@/lib/atlas/race-detail";
-import { sessionScheduleState } from "@/lib/atlas/prototype-state";
-import atlas from "../atlas-v2/season-atlas.module.css";
-import styles from "./home-globe.module.css";
+  useAtlasViewport,
+  useRaceSheet,
+} from "../atlas-prototype/use-race-sheet";
 import { Icon } from "../icon";
 import { SiteHeader } from "../site-header";
 import { MobileRaceDock } from "../mobile-race-dock";
-import { CircuitOutline } from "../race-shared/circuit-outline";
-import { raceCopy, RaceFlag } from "../race-shared/race-format";
-import { usePathname } from "next/navigation";
+import { raceCopy } from "../race-shared/race-format";
+import { useGlobeRuntime } from "./use-globe-runtime";
+import { RacePanel } from "./race-panel";
+import { SeasonRail } from "./season-rail";
+import atlas from "../atlas-v2/season-atlas.module.css";
+import styles from "./home-globe.module.css";
 
 const homeLighting = {
   ...ATLAS_RENDER_DEFAULTS,
@@ -42,13 +38,6 @@ const homeLighting = {
   exposure: 0.94,
   cloudsOpacity: 0.88,
 };
-import { getHomepageSessionSummary } from "@/lib/atlas/homepage-state";
-import type { Route } from "next";
-import {
-  useAtlasViewport,
-  useRaceSheet,
-} from "../atlas-prototype/use-race-sheet";
-
 class GlobeBoundary extends Component<
   { children: ReactNode; fallback: ReactNode },
   { failed: boolean }
@@ -61,33 +50,14 @@ class GlobeBoundary extends Component<
     return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
-const formatTime = (iso: string, zone: string) =>
-  new Intl.DateTimeFormat("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: zone,
-  }).format(new Date(iso));
-
 export function GlobeHomepage({
   viewport,
 }: { viewport?: { width: number; height: number } } = {}) {
-  const [now, setNow] = useState<Date | null>(null);
-  const [compact, setCompact] = useState(true);
-  const [reduced, setReduced] = useState(false);
-  const [visible, setVisible] = useState(true);
   const [ready, setReady] = useState(false);
-  const [measure, setMeasure] = useState(false);
-  const [webgl, setWebgl] = useState<"checking" | "supported" | "blocked">(
-    "checking",
-  );
-  const [contextLost, setContextLost] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
   const path = usePathname();
-  const [beijingTime, setBeijingTime] = useState(false);
+
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [mode, setMode] = useState<AtlasViewMode>("global");
   const [navigation, setNavigation] = useState(0);
@@ -95,144 +65,28 @@ export function GlobeHomepage({
 
   const rootRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const { sheetRef, zoneRef, bodyRef, peekRef, stop, settle, toggle } =
-    useRaceSheet(compact, "spring");
-  useAtlasViewport(viewportRef);
-  useEffect(() => {
-    if (stop !== "expanded") return;
-    const escape = (event: KeyboardEvent) => {
-      if (
-        event.key === "Escape" &&
-        sheetRef.current?.contains(event.target as Node)
-      )
-        settle("collapsed");
-    };
-    document.addEventListener("keydown", escape);
 
-    if (compact && !sheetRef.current?.contains(document.activeElement))
-      zoneRef.current
-        ?.querySelector<HTMLButtonElement>("[data-sheet-handle]")
-        ?.focus({ preventScroll: true });
-    return () => document.removeEventListener("keydown", escape);
-  }, [stop, compact, sheetRef, zoneRef, settle]);
-  useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const refresh = () => setNow(new Date());
-    const sync = () => {
-      setCompact(
-        (rootRef.current?.getBoundingClientRect().width ?? window.innerWidth) <=
-          800,
-      );
-      setReduced(preference.matches);
-    };
-    const visibility = () => {
-      setVisible(document.visibilityState === "visible");
-      refresh();
-    };
-    setMeasure(
-      new URLSearchParams(window.location.search).get("measure") === "1",
-    );
-    const probe = document.createElement("canvas");
-    let supported = false;
-    try {
-      const context = probe.getContext("webgl2");
-      supported = Boolean(context);
-      context?.getExtension("WEBGL_lose_context")?.loseContext();
-    } catch {
-      supported = false;
-    }
-    setWebgl(supported ? "supported" : "blocked");
-    preference.addEventListener("change", sync);
-    sync();
-    visibility();
-    const resizeObserver = new ResizeObserver(sync);
-    if (rootRef.current) resizeObserver.observe(rootRef.current);
-    const timer = window.setInterval(refresh, 60_000);
-    window.addEventListener("resize", sync);
-    document.addEventListener("visibilitychange", visibility);
-    window.addEventListener("focus", refresh);
-    return () => {
-      preference.removeEventListener("change", sync);
-      resizeObserver.disconnect();
-      clearInterval(timer);
-      window.removeEventListener("resize", sync);
-      document.removeEventListener("visibilitychange", visibility);
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
-  // Opt-in real browser measurements. These are DOM/navigation timings, never GPU FPS.
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!now || !measure || !root || root.dataset.homeShellMetrics) return;
-    const navigation = performance.getEntriesByType("navigation")[0] as
-      PerformanceNavigationTiming | undefined;
-    root.dataset.homeShellMetrics = JSON.stringify({
-      shellCommitObservedMs: performance.now(),
-      responseEndMs: navigation?.responseEnd ?? null,
-      domInteractiveMs: navigation?.domInteractive ?? null,
-      viewportWidth: root.clientWidth,
-      viewportHeight: root.clientHeight,
-      deviceDpr: window.devicePixelRatio,
-      serverMode: process.env.NODE_ENV,
-    });
-    const frame = requestAnimationFrame(() => {
-      root.dataset.homeShellNextRafMs = String(performance.now());
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [now, measure]);
-  // Only the mounted scene receives context listeners; the preflight context is released.
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    let canvas: HTMLCanvasElement | null = null;
-    const lost = (event: Event) => {
-      event.preventDefault();
-      setContextLost(true);
-    };
-    const restored = () => setContextLost(false);
-    const attach = () => {
-      const next = root.querySelector("canvas");
-      if (!next || next === canvas) return;
-      canvas?.removeEventListener("webglcontextlost", lost);
-      canvas?.removeEventListener("webglcontextrestored", restored);
-      canvas = next;
-      canvas.addEventListener("webglcontextlost", lost);
-      canvas.addEventListener("webglcontextrestored", restored);
-    };
-    const observer = new MutationObserver(attach);
-    observer.observe(root, { childList: true, subtree: true });
-    attach();
-    return () => {
-      observer.disconnect();
-      canvas?.removeEventListener("webglcontextlost", lost);
-      canvas?.removeEventListener("webglcontextrestored", restored);
-    };
-  }, []);
-  const clock = now ?? new Date(0);
-  const races = useMemo(() => getSeason2026(now ?? new Date(0)), [now]);
-  const automatic = useMemo(
-    () => getSeasonRaceSelection2026(now ?? new Date(0)),
-    [now],
-  );
-  const race =
-    races.find((r) => r.id === selectedId) ??
-    races.find((r) => r.id === automatic.race.id)!;
-  const entry = getSeasonCalendarEntries2026(races).find(
-    (e) => e.eventId === race.eventId,
-  )!;
-  const circuit = getCircuitForRace(race, races);
-  const local = getLocalCalendarEntry(race);
-  const info = raceCopy(race);
+  const { now, compact, reduced, visible, measure, webgl, contextLost } =
+    useGlobeRuntime(rootRef);
+  const sheet = useRaceSheet(compact, "spring");
+  const { stop, settle, bodyRef } = sheet;
+  useAtlasViewport(viewportRef);
   const expanded = stop === "expanded";
-  const index = races.indexOf(race);
-  const railStart = Math.max(0, Math.min(index - 1, races.length - 4));
-  const selectedZone = local?.timeZone ?? circuit?.timeZone;
-  const sessionSummary = getHomepageSessionSummary(
-    entry.sessions,
-    clock.getTime(),
-  );
-  const nextSession = sessionSummary.next?.session;
-  const displayZone = beijingTime ? "Asia/Shanghai" : (selectedZone ?? "UTC");
+  // The panel, map, rail and mobile dock share the same event for each clock tick.
+  const { events, races, automatic } = useMemo(() => {
+    const clock = now ?? new Date(0);
+    const events = getSeasonRaces(clock);
+    return {
+      events,
+      races: events.map((event) => event.race),
+      automatic: getSeasonRaceSelection2026(clock),
+    };
+  }, [now]);
+  const entry =
+    events.find(
+      (event) => event.race.id === (selectedId ?? automatic.race.id),
+    ) ?? events[0];
+  const { race } = entry;
   const phase = selectedId
     ? race.status === "completed"
       ? "历史赛事"
@@ -263,6 +117,7 @@ export function GlobeHomepage({
     setNavigation((v) => v + 1);
   };
   const reset = () => {
+    bodyRef.current?.scrollTo(0, 0);
     setSelectedId(null);
     setMode("global");
     setNavigation((v) => v + 1);
@@ -279,7 +134,6 @@ export function GlobeHomepage({
       <span role="status">静态夜景 · 交互地球不可用</span>
     </div>
   );
-  const href = ("/races/2026/" + race.eventId) as Route;
   return (
     <div
       ref={viewportRef}
@@ -417,226 +271,21 @@ export function GlobeHomepage({
             {contextLost ? "地球影像中断，正在恢复" : "载入地球影像…"}
           </div>
         )}
-        <aside
-          id="home-race-panel"
-          ref={sheetRef}
-          inert={!compact && !panelOpen}
-          className={styles.sheet}
-          data-testid="race-sheet"
-          data-stop={stop}
-          aria-label="比赛周控制面板"
-        >
-          <div
-            ref={zoneRef}
-            className={styles.gestureZone}
-            data-testid="sheet-gesture-zone"
-          >
-            <span
-              ref={peekRef}
-              className={styles.peekMeasure}
-              aria-hidden="true"
-            />
-            <div className={styles.edition}>
-              {now && <RaceFlag country={race.country} />}
-              <span>ROUND {now ? info.round : "—"}</span>
-              <i />
-              {now ? phase : "读取赛历"}
-              <div className={styles.arrows}>
-                <button
-                  aria-label="上一站"
-                  disabled={!index}
-                  onClick={() => select(races[index - 1].id)}
-                >
-                  <Icon name="prev" size={17} />
-                </button>
-                <button
-                  aria-label="下一站"
-                  disabled={index === races.length - 1}
-                  onClick={() => select(races[index + 1].id)}
-                >
-                  <Icon name="next" size={17} />
-                </button>
-              </div>
-            </div>
-            <div className={styles.raceTitle}>
-              <h1 aria-live="polite">{now ? info.name : "全球赛事"}</h1>
-              {now && (
-                <CircuitOutline
-                  className={styles.mobileTrace}
-                  outline={circuit?.outline}
-                  title={info.circuit}
-                />
-              )}
-            </div>
-            <p className={styles.english} lang="en">
-              {now ? race.name : "Formula 1"}
-            </p>
-            <div className={styles.meta}>
-              <span>
-                <Icon name="calendar" size={17} />
-                {now && "2026年" + info.dates}
-              </span>
-              <span>
-                <Icon name="pin" size={17} />
-                {now && info.circuit}
-              </span>
-            </div>
-            {now && nextSession && (
-              <p className={styles.next}>
-                下一节 · {nextSession.name}　
-                {formatTime(nextSession.startTime, displayZone)}（
-                {beijingTime ? "北京时间" : "当地时间"}）
-              </p>
-            )}
-            <div className={styles.actions}>
-              <Link
-                href={href}
-                className={styles.detail}
-                aria-label="打开赛事详情"
-              >
-                赛事详情
-                <Icon name="arrow" size={18} />
-              </Link>
-              <button
-                data-sheet-handle
-                className={styles.expand}
-                aria-expanded={expanded}
-                aria-controls="home-race-week-content"
-                onClick={toggle}
-                onKeyDown={(event) => {
-                  if (event.key === "ArrowUp") {
-                    event.preventDefault();
-                    settle("expanded");
-                  }
-                  if (event.key === "ArrowDown") {
-                    event.preventDefault();
-                    settle("collapsed");
-                  }
-                }}
-              >
-                {expanded ? (compact ? "返回地球" : "收起赛程") : "周末赛程"}
-                <Icon name={expanded ? "down" : "up"} size={16} />
-              </button>
-            </div>
-          </div>
-          <div
-            ref={bodyRef}
-            id="home-race-week-content"
-            data-sheet-scroll
-            className={styles.sheetBody}
-            inert={!expanded}
-          >
-            <div className={styles.sectionHeading}>
-              <h2>周末赛程</h2>
-              {sessionSummary.confirmedCount === 0 &&
-                entry.sessions.length > 0 && <span>本站未收录开赛时间</span>}
-              {sessionSummary.confirmedCount > 0 && (
-                <button
-                  aria-label="使用北京时间"
-                  aria-pressed={beijingTime}
-                  onClick={() => setBeijingTime((v) => !v)}
-                >
-                  {beijingTime
-                    ? "北京时间"
-                    : displayZone === "UTC"
-                      ? "UTC"
-                      : "赛道当地"}
-                  <Icon name="swap" size={16} />
-                </button>
-              )}
-            </div>
-            <ol className={styles.timeline}>
-              {entry.sessions.map((session, index) => {
-                const state = sessionScheduleState(session, clock.getTime());
-                return (
-                  <li key={session.name} data-next={nextSession === session}>
-                    <strong>{session.name}</strong>
-                    {state === "unconfirmed" ? (
-                      <span>
-                        {sessionSummary.confirmedCount
-                          ? "待公布"
-                          : getSessionLabel(session, index, race.isSprint)}
-                      </span>
-                    ) : (
-                      <time dateTime={session.startTime}>
-                        {formatTime(session.startTime, displayZone)}
-                      </time>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-            {!entry.sessions.length && (
-              <p className={styles.note}>本站赛程待公布</p>
-            )}
-            {sessionSummary.confirmedCount > 0 && (
-              <p className={styles.note}>以上为计划开赛时间。</p>
-            )}
-            <h2>{info.circuit}</h2>
-            <p className={styles.note}>
-              {info.location} · {race.circuitName}
-            </p>
-            <dl className={styles.facts}>
-              <div>
-                <dt>赛道长度</dt>
-                <dd>
-                  {circuit?.lengthKm?.toFixed(3) ?? "—"} <small>km</small>
-                </dd>
-              </div>
-              <div>
-                <dt>正赛圈数</dt>
-                <dd>
-                  {circuit?.laps ?? "—"} <small>圈</small>
-                </dd>
-              </div>
-              <div>
-                <dt>周末赛制</dt>
-                <dd>{race.isSprint ? "冲刺" : "常规"}</dd>
-              </div>
-            </dl>
-            <nav className={styles.dataLinks} aria-label="赛事数据入口">
-              <Link href="/live">实时计时</Link>
-              <Link href="/results">比赛结果</Link>
-              <Link href="/standings">积分榜</Link>
-            </nav>
-          </div>
-        </aside>
-        <section className={styles.season} aria-label="赛季赛历">
-          <header>
-            <h2>
-              赛季赛历 <small>2026</small>
-            </h2>
-            <Link href="/schedule">
-              完整赛历
-              <Icon name="next" size={14} />
-            </Link>
-          </header>
-          <div className={styles.strip}>
-            {races.slice(railStart, railStart + 4).map((item) => {
-              const copy = raceCopy(item);
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => select(item.id)}
-                  aria-pressed={race.id === item.id}
-                >
-                  <span>
-                    <b>R{copy.round}</b>
-                    {copy.dates}
-                    <strong>{copy.name}</strong>
-                  </span>
-                  <CircuitOutline
-                    className={styles.trace}
-                    outline={getCircuitForRace(item, races)?.outline}
-                    title={copy.circuit}
-                  />
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        <RacePanel
+          sheet={sheet}
+          compact={compact}
+          panelOpen={panelOpen}
+          events={events}
+          entry={entry}
+          now={now}
+          phase={phase}
+          onSelect={select}
+        />
+        {!compact && (
+          <SeasonRail events={events} selected={entry} onSelect={select} />
+        )}
         <div inert={compact && expanded} className={styles.dock}>
-          {now && <MobileRaceDock eventId={entry.eventId} />}
+          {now && !expanded && <MobileRaceDock race={entry} now={now} />}
         </div>
       </main>
     </div>

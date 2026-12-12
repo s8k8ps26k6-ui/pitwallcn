@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
-  getRaceByEventId,
+  type UnifiedRace,
   getPrimaryRaceMoment,
 } from "@/lib/atlas/race-detail";
 import { hasRaceOutlook } from "@/lib/race-outlook-availability";
@@ -21,34 +21,18 @@ function countdown(iso: string, now: Date) {
   return `${days}天 ${String(hours).padStart(2, "0")}时 ${String(minutes).padStart(2, "0")}分`;
 }
 
-export function MobileRaceDock({ eventId }: { eventId: string }) {
+export function MobileRaceDock({
+  race,
+  now,
+}: {
+  race: UnifiedRace;
+  now: Date;
+}) {
   const trigger = useRef<HTMLButtonElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [now, setNow] = useState(() => new Date());
-  const race = useMemo(() => getRaceByEventId(eventId, now)!, [eventId, now]);
-  const moment = useMemo(
-    () => getPrimaryRaceMoment(race, now),
-    [race, now],
-  );
+  const moment = getPrimaryRaceMoment(race, now);
   const showOutlook = hasRaceOutlook(race);
-
-  useEffect(() => {
-    let timer: number | undefined;
-    const sync = () => {
-      if (timer) window.clearInterval(timer);
-      setNow(new Date());
-      if (!document.hidden)
-        timer = window.setInterval(() => setNow(new Date()), 60_000);
-    };
-    sync();
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      if (timer) window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, []);
-
   const ended = race.race.status === "completed";
   const future = Date.parse(moment.startTime) > now.getTime();
   useEffect(() => {
@@ -139,9 +123,7 @@ export function MobileRaceDock({ eventId }: { eventId: string }) {
         {showOutlook ? (
           <Link
             className={styles.dockItem}
-            href={
-              `/races/${race.season}/${race.eventId}/outlook` as Route
-            }
+            href={`/races/${race.season}/${race.eventId}/outlook` as Route}
           >
             <Icon name="chart" />
             <small>AI 推演</small>
