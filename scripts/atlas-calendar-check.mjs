@@ -15,6 +15,7 @@ async function fetchJson(url) {
     try {
       const response = await fetch(url, {
         headers: { accept: "application/json" },
+        redirect: "error",
         signal: controller.signal,
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);

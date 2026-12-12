@@ -2,42 +2,65 @@ name: Atlas calendar check
 
 on:
   workflow_dispatch:
+    inputs:
+      draft:
+        description: "Create a candidate branch and draft PR if changes exist"
+        type: boolean
+        default: false
   schedule:
     - cron: "17 3 1 * *"
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.calendar.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-
+          persist-credentials: false
       - name: Check structured 2026 calendar source
         id: calendar
         run: node scripts/atlas-calendar-check.mjs
-        continue-on-error: true
-
       - name: Upload candidate report
         uses: actions/upload-artifact@v4
         with:
           name: atlas-calendar-report
           path: output/atlas-calendar/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify that the upstream source was available
+        run: node -e 'if (require("./output/atlas-calendar/report.json").sourceStatus !== "ok") process.exit(1)'
 
+  draft:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && inputs.draft && needs.check.outputs.changed == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: atlas-calendar-report
+          path: output/atlas-calendar/
       - name: Prepare candidate branch and draft PR
-        if: steps.calendar.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          branch="automation/atlas-calendar-${{ github.run_id }}"
-          git checkout -b "$branch"
-          git add output/atlas-calendar/
-          git commit -m "chore: record atlas calendar candidate" || true
+          branch="automation/atlas-calendar-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output/atlas-calendar/candidate.json output/atlas-calendar/report.json
+          git commit -m "chore: record atlas calendar candidate"
           git push --set-upstream origin "$branch"
-          gh pr create --draft --base "${{ github.ref_name }}" --head "$branch" \
+          gh pr create --draft --base "$GITHUB_REF_NAME" --head "$branch" \
             --title "chore: review Atlas calendar candidate" \
             --body "Automated candidate only. Review official sources before merging."
