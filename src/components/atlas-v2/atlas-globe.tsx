@@ -1,5 +1,5 @@
-import { EARTH_VERTEX_SHADER, EARTH_FRAGMENT_SHADER, CLOUD_VERTEX_SHADER, CLOUD_FRAGMENT_SHADER, ATMOSPHERE_VERTEX_SHADER, ATMOSPHERE_FRAGMENT_SHADER } from "./earth-shaders";
 "use client";
+import { EARTH_VERTEX_SHADER, EARTH_FRAGMENT_SHADER, CLOUD_VERTEX_SHADER, CLOUD_FRAGMENT_SHADER, ATMOSPHERE_VERTEX_SHADER, ATMOSPHERE_FRAGMENT_SHADER } from "./earth-shaders";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Effects, Html, OrbitControls, useTexture } from "@react-three/drei";

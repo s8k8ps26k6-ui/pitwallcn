@@ -1,18 +1,15 @@
+import SessionRecap from "@/components/race-detail/session-recap";
 import { notFound } from "next/navigation";
 import { RaceDetailView } from "@/components/race-detail/race-detail-view";
-import { getRaceByEventId, getSeasonRaces } from "@/lib/atlas/race-detail";
+import { getRaceByEventId } from "@/lib/atlas/race-detail";
 import { readRaceOutlook } from "@/lib/race-outlook";
 
 type RaceDetailPageProps = {
+  searchParams: Promise<{section?:string; session?:string|string[]}>;
   params: Promise<{ season: string; eventId: string }>;
 };
 
-export function generateStaticParams() {
-  return getSeasonRaces().map((race) => ({
-    season: String(race.season),
-    eventId: race.eventId,
-  }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: RaceDetailPageProps) {
   const { season, eventId } = await params;
@@ -22,7 +19,7 @@ export async function generateMetadata({ params }: RaceDetailPageProps) {
   };
 }
 
-export default async function RaceDetailPage({ params }: RaceDetailPageProps) {
+export default async function RaceDetailPage({ params, searchParams }: RaceDetailPageProps) {
   const { season, eventId } = await params;
   if (season !== "2026") notFound();
   const race = getRaceByEventId(eventId);
@@ -33,5 +30,7 @@ export default async function RaceDetailPage({ params }: RaceDetailPageProps) {
     ?? readRaceOutlook(race.eventId, "fp2")
     ?? readRaceOutlook(race.eventId, "fp1");
 
-  return <RaceDetailView race={race} outlook={outlook} />;
+  const {section, session} = await searchParams;
+  return <RaceDetailView race={race} outlook={outlook} tab={section}
+    recap={section === "recap" ? <SessionRecap query={{event:eventId,session}}/> : null} />;
 }

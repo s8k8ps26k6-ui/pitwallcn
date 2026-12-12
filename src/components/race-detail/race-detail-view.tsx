@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useFavorites } from "../race-shared/use-favorites";
+import { useState, type ReactNode } from "react";
 import { BackNavigation } from "../back-navigation";
 import { RaceOutlookPanel } from "../race-outlook/race-outlook-panel";
 import { RaceHero } from "../race-overview/race-hero";
@@ -19,8 +21,8 @@ import s from "./race-detail.module.css";
 const sections = {
   overview: "概览",
   sessions: "日程",
-  records: "纪录",
-  history: "历史",
+  track: "赛道",
+  data: "比赛数据",
 };
 type Section = keyof typeof sections;
 
@@ -68,12 +70,19 @@ function SessionTimeline({ race, zone }: { race: UnifiedRace; zone?: string }) {
 
 export function RaceDetailView({
   race,
-  outlook,
+  outlook, tab, recap,
 }: {
+  tab?:string; recap:ReactNode;
   race: UnifiedRace;
   outlook: RaceOutlookReport | null;
 }) {
-  const [section, setSection] = useState<Section>("overview");
+  const router = useRouter();
+  const {toggle, hasCircuit, hasEvent} = useFavorites();
+  const section = tab && Object.hasOwn(sections,tab) ? tab as Section : recap ? "data" : "overview";
+  const path = `/races/2026/${race.eventId}` as const;
+  function setSection(next: Section) {
+    router.push(next === "overview" ? path : `${path}?section=${next}`, {scroll:false});
+  }
   const info = raceCopy(race.race);
   const zone =
     getLocalCalendarEntry(race.race)?.timeZone ?? race.circuit?.timeZone;
@@ -89,7 +98,7 @@ export function RaceDetailView({
     <main className={s.page}>
       <BackNavigation
         className={s.back}
-        fallbackHref="/schedule"
+        fallbackHref={`/schedule?event=${race.eventId}`}
         fallbackLabel="返回赛历"
       />
       <RaceHero
@@ -102,6 +111,11 @@ export function RaceDetailView({
               : "赛站档案"
         }
       />
+      <div className={s.saved}>
+        <button aria-pressed={hasEvent(race)} onClick={()=>toggle(race,"event")}>{hasEvent(race) ? "★ 已收藏赛事" : "☆ 收藏赛事"}</button>
+        <button aria-pressed={hasCircuit(race)} onClick={()=>toggle(race,"circuit")}>{hasCircuit(race) ? "★ 已收藏赛道" : "☆ 收藏赛道"}</button>
+        <Link href={{pathname:"/",query:{station:race.race.id}}}>地球定位 ↗</Link>
+      </div>
       <nav className={s.tabs} aria-label="比赛站详情分区">
         {(Object.keys(sections) as Section[]).map((key) => (
           <button
@@ -139,30 +153,31 @@ export function RaceDetailView({
                 </button>
               </article>
               <article>
-                <h2>赛道天气</h2>
-                <p>本站尚无关联天气记录。</p>
-                <Link href="/weather">
-                  按赛段查天气
-                  <Icon name="arrow" size={16} />
-                </Link>
+                <h2>{ended ? "本站复盘" : "本站数据"}</h2>
+                <p>{ended ? "查看各赛段成绩、圈速与赛控记录。" : "赛段开始后，按数据源实际更新展示。"}</p>
+                <button onClick={() => setSection("data")}>查看比赛数据 <Icon name="arrow" size={16}/></button>
               </article>
-              <RaceOutlookPanel report={outlook} />
+              {outlook && <RaceOutlookPanel report={outlook} />}
             </div>
           </>
         )}
         {section === "sessions" && <SessionTimeline race={race} zone={zone} />}
-        {section === "records" && (
-          <>
-            <h2>最快圈、杆位与胜场</h2>
-            <p>暂无经过核验的赛道纪录。</p>
-          </>
+        {section === "track" && (
+          <article>
+            <h2>{info.circuit}</h2>
+            <p>{race.race.circuitName} · {info.location}</p>
+            <p>{race.race.latitude.toFixed(4)}°, {race.race.longitude.toFixed(4)}° · {zone}</p>
+            <p>上方可切换技术图与立体图。线路按中心线绘制，宽度和厚度为示意，不表示实测高程。</p>
+          </article>
         )}
-        {section === "history" && (
-          <>
-            <h2>历届冠军与经典比赛</h2>
-            <p>本站的历史资料尚未收录。</p>
-          </>
-        )}
+        {section === "data" && <>
+          <nav className={s.modules} aria-label="比赛数据">
+            {ended && <Link prefetch={false} href={{pathname:path,query:{section:"recap"}}} scroll={false}>单站复盘 ↗</Link>}
+            {([["/results","比赛结果"],["/race-control","赛会控制"],["/lap-analysis","圈速分析"],["/weather","赛道天气"]] as const).map(([pathname,label]) =>
+              <Link key={pathname} prefetch={false} href={{pathname,query:{event:race.eventId}}}>{label} ↗</Link>)}
+          </nav>
+          {recap}
+        </>}
       </section>
     </main>
   );
