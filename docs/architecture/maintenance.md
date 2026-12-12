@@ -1,40 +1,28 @@
-# LAPMETRY 维护入口
+# LAPMETRY 维护指南
 
-开发线基于 `0287f12`。先看 [AGENTS.md](../../AGENTS.md) 和 [现行设计规则](../homepage-3/DESIGN_GOVERNANCE.md)。旧版设计稿及架构快照用于查历史决定。下表路径相对 `src/`。
+## 赛事标识
 
-## 改一个功能，从哪里开始
+2026 年的 22 个周末在 `src/lib/atlas/season-2026.ts` 定义。按赛道当地日历日确定周末，包含当地结束日。比赛周状态并不证明比赛正在进行。赛程由 `events-2026.ts` 读取 `race-calendar.ts`。未确认的开赛时间不参与赛段倒计时。
 
-| 要改的内容 | 入口 | 边界 |
-| --- | --- | --- |
-| 首页选站、切换视角 | `components/home-globe/home-globe.tsx` | `/` 和 `/home-next` 共用首页。地图、赛程、赛季导航和手机赛事脉搏共用选中的比赛 |
-| 首屏、切后台、WebGL 不可用 | `components/home-globe/use-globe-runtime.ts` | 集中处理时钟、容器尺寸、减少动态效果和图形上下文。场景本身在 `components/atlas-v2/atlas-globe.tsx` |
-| 比赛周面板 | `components/home-globe/race-panel.tsx` | 赛程和时区在同目录 `weekend-schedule.tsx`。拖动和吸附由 `components/atlas-prototype/use-race-sheet.ts` 负责，该目录仍有线上调用方 |
-| 桌面赛季导航、手机底栏 | `components/home-globe/season-rail.tsx`、`components/mobile-race-dock.tsx` | 保持在首页内，切到数据页后卸载 |
-| 赛历 | `components/season-calendar/season-calendar.tsx` | 月份链接指向筛选后该月第一站。赛道轮廓、国旗和站名格式见 `components/race-shared/` |
-| 站点日期、场次、赛道 | `lib/atlas/race-detail.ts` | `getSeasonRaces` 汇总 `season-2026.ts`、`events-2026.ts` 和 `circuit-registry.ts`。具体场次来自 `lib/race-calendar.ts` |
-| OpenF1 赛段选择 | `lib/session-selection.ts`、`lib/session-options.ts` | 前者负责加载和解析链接，后者只做过滤及排序。页面共用 `components/data-session-selector.tsx` |
-| 成绩、圈速、天气、赛控 | `app/<路由>/page.tsx`、`lib/<模块>-service.ts` | 请求出口在 `lib/openf1-client.ts`。共享排版在 `app/data-pages.module.css`，页面独有样式放在页面旁 |
-| 导航、全局外观 | `components/site-shell.tsx`、`components/site-header.tsx` | 先查仓库根目录 `tokens.css` 和 `app/globals.css`。单个组件的例外写进自己的 CSS Module |
+`race-detail.ts` 中的 `getSeasonRaces` 汇总赛历和赛道。日本站的地图编号是 `japan`，详情主键是 `japan-gp-2026`。在 `src/lib/event-source.ts` 维护单独核对的 OpenF1 年份、meeting 1281 和 circuit 46。轮次、国家、城市和名称均不能替代主键。新增赛季需复核 OpenF1 meetings 与 sessions，检查同国多站、冲刺周末、取消和改期。不要直接导入候选报告。
 
-## 三个容易改错的地方
+- `session-selection.ts` 负责校验查询、筛选已开始且未取消的赛段。本站链接只查对应 meeting。全季入口只读一次年度赛段表。旧 `?session=` 深链接查单个编号。无法验证时显示空状态，禁止改用 latest。
+- 四个工具均接收 `event` 和可选的 `session`。切换工具时沿用赛段。成绩默认顺序为正赛、冲刺、排位。赛前查看详情不请求成绩或天气。仅显式进入复盘才并行加载多模块。
+- `/race-weekend?event=…` 转至对应详情的 `section=recap`。无赛事标识的旧复盘页保留历史赛段查询。`/live` 仅作断开说明。
+- `/atlas-v2` 与 `/atlas-v2/prototype` 重定向到首页并保留参数。`station` 可传站名编号或 eventId。`view` 恢复全球、欧洲或分站焦点。收藏继续使用原有本地存储键。
 
-1. **赛站和赛段有不同的标识。** 以日本站为例，地图选站用 `race.id`（`japan`），赛历和详情用 `eventId`（`/schedule?event=japan-gp-2026`、`/races/2026/japan-gp-2026`），线路查 `circuitId`。OpenF1 的 `?session=` 接收正整数赛段编号。旧赛段可以不在近期列表里，不要给它套用最新站名。
-2. **时间和数据来源。** 首页自动选站使用同一时钟，手动选站优先。比赛周可切赛道当地时间和北京时间，未确认的时间保持待定。成绩最多取近期 5 站，每站按正赛、冲刺赛、排位赛排序。天气取 8 站，圈速和赛控各取 4 站，按已开始的赛段倒序。天气缺测时保留空缺，零值有效。上游没有数据时显示来源状态。实时计时仍未接入。
-3. **抽屉和画布。** 手机抽屉只有收起和全屏两个停靠位置。正文独立滚动，点击和键盘也能操作。选站或拖动时保持 Canvas 实例。手机全球视角以约 70% 屏宽为目标，短屏受高度限制。地图地名使用英文，赛事信息使用中文。
+## 渲染与交互
 
-## 验证改动
+首页入口在 `src/components/home-globe`，视口和时钟由 `use-globe-runtime.ts` 管理。抽屉只有收起和全屏两个手机停靠状态。正文独立滚动，选站和拖动不得重建 Canvas。短横屏使用侧栏。
 
-首次运行使用 `npm ci`，本地预览用 `npm run dev`。改动时先测相关部分，提交前集中跑完整检查。浏览器测试首次使用前执行 `npm run test:e2e:install`。
+`atlas-v2/atlas-globe.tsx` 组织节点、标签和命中测试。`globe-camera.tsx` 管理投影、惯性、飞行和视口同步。`earth-system.tsx` 与 `earth-shaders.ts` 管理光照、材质和纹理。后台或抽屉全屏时暂停帧循环。可用 `/?measure=1` 检查 Canvas 生命周期和渲染计数，不能用它推断真机 GPU 帧率。
 
-```sh
-npm run typecheck
-npm run lint
-npm run test:unit
-npm run build
-PLAYWRIGHT_PRODUCTION=1 npm run test:e2e
-git diff --check
-```
+在仓库根目录用 Blender 4.3 执行 `blender -b -t 2 -P scripts/render-circuits.py -- japan monaco italy`，去掉末尾三个编号会更新所有线路。技术图与立体图共用已有中心线。厚度、路宽和光照为示意。地图原点及线路顺序依赖来源，发布前需逐站核对当季 FIA 图。资产授权见根目录清单。
 
-- 赛段排序看 `scripts/session-options.test.mjs`。赛季和赛道逻辑看 `src/lib/atlas/*.test.ts`。
-- 选站联动和筛选看 `tests/e2e/season-selection.spec.ts`。页面边界、加载错误和窄屏布局看 `tests/e2e/route-boundaries.spec.ts`。
-- 移动 Chromium 项目关闭了 WebGL，用于覆盖降级路径。改动地球或抽屉后还要打开 WebGL 检查缩放、反向拖动、快速开合、旋转和减少动态效果。真机手感与性能需要单独记录。
+## 请求与发布
+
+- OpenF1 只在服务端调用。旧的通用代理及三个 f1 API 已移除。测试可将 OPENF1_BASE_URL 指向受控数据服务。请勿把任何凭据放入浏览器变量或 URL。
+- 单实例内同 URL 合并请求，最多 16 个在途、每固定分钟预算 60 次，热缓存最多 32 项，每项不超过 256 KiB、30 秒。Next 缓存另有 60 秒重验证，intervals 跳过缓存。读取超时默认 6.5 秒，应用读取上限 16 MiB。冷启动和多实例不会共享预算。上游故障仍可能导致部分模块不可用。
+- CSP 允许框架内联脚本与样式，生产禁用 eval 和浏览器源映射。Preview 的 noindex 只约束索引，身份访问由 Vercel Deployment Protection 控制。公开网页下发的 JS 和素材仍可读取。
+- 月度日历检查只上传候选报告。手动运行并选择 draft 才给独立作业写入权限。创建草稿需要 GitHub Actions 的 PR 权限。质量工作流按 main 与手动触发规则运行。
+- 发布前按 README 运行检查和 `git diff --check`。私有化前需核对 Vercel 项目所有者的 GitHub Login Connection、私有仓库授权、Actions 免费额度和应用访问范围。线上部署与设计验收分别记录。

@@ -1,3 +1,5 @@
+> Archived evidence for previous MIT releases. See [current terms](../LICENSE) and [preserved grant](../LICENSE-MIT).
+
 # LAPMETRY: maintainer and project evidence
 
 This document explains how to inspect the project and the ongoing work. It is **not** evidence of download counts, active users, sponsorship, or external adoption. Do not use it to imply metrics that are not measured.
@@ -41,7 +43,7 @@ Any user numbers, stars, download counts, deployments, revenue or community reac
 
 ## Licensing and third-party rights
 
-**License approved:** The repository owner selected [MIT](../LICENSE) for the project's original source code and project-authored documentation on branches containing that license. This grant does not extend to third-party materials, and a public repository alone does not establish permission to redistribute everything it contains.
+**License approved:** The repository owner selected [MIT](../LICENSE-MIT) for the project's original source code and project-authored documentation on branches containing that license. This grant does not extend to third-party materials, and a public repository alone does not establish permission to redistribute everything it contains.
 
 Before licensing, audit asset sources and third-party materials such as:
 

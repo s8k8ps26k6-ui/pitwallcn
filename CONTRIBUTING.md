@@ -2,7 +2,7 @@
 
 Thanks for your interest in LAPMETRY. This is an independently maintained, unofficial motorsport data and visualization project. Contributions should improve data integrity, usability, performance, accessibility, or documentation rather than create artificial engagement.
 
-> **Code license:** Original source code and project-authored documentation are published under the [MIT License](LICENSE) on branches containing that file. This does not grant rights in third-party photographs, maps, fonts, data or trademarks. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). For substantial changes, please discuss the approach in an issue before opening a pull request.
+> See [LICENSE](LICENSE) for this line and [LICENSE-MIT](LICENSE-MIT) for earlier grants. Third-party works retain their terms.
 
 ## Before opening a pull request
 
@@ -11,7 +11,7 @@ Thanks for your interest in LAPMETRY. This is an independently maintained, unoff
 3. Keep changes focused. Avoid unrelated visual redesigns, API changes, or dependency updates.
 4. Never commit secrets, access tokens, real credentials, personal information, or third-party assets without redistribution rights.
 5. Respect the project's source attribution and the trademarks of Formula 1, FIA, their teams and drivers.
-6. By submitting original code or documentation for inclusion, confirm that you have the right to contribute it under the project's MIT License. Do not submit materials you cannot license; third-party assets require separate express permission and proper notices.
+6. Confirm ownership or permission for proposed contributions and agree on licensing with the maintainer before inclusion. Preserve upstream notices.
 
 ## Development
 
