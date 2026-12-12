@@ -7,9 +7,7 @@ import { sourceLabel } from "@/lib/f1-labels";
 import { resolveSession, type SessionQuery } from "@/lib/session-selection";
 import { getLapAnalysisBySession } from "@/lib/lap-analysis-service";
 import { getRaceControlFeedBySession } from "@/lib/race-control-service";
-import {
-  getResultsBySession,
-} from "@/lib/results-service";
+import { getResultsBySession } from "@/lib/results-service";
 import { getWeatherBySession } from "@/lib/weather-service";
 
 const MODULE_TIMEOUT_MS = 6500;
@@ -63,7 +61,11 @@ async function withTimeout<T>(promise: Promise<T>, fallback: T) {
   }
 }
 
-export default async function SessionRecap({query: resolved}: {query: RaceWeekendSearchParams}) {
+export default async function SessionRecap({
+  query: resolved,
+}: {
+  query: RaceWeekendSearchParams;
+}) {
   const context = await resolveSession(resolved, true);
   const { selectedSessionKey } = context;
 
@@ -141,7 +143,11 @@ export default async function SessionRecap({query: resolved}: {query: RaceWeeken
     <section className={styles.page}>
       <header className={styles.pageHead}>
         <div>
-          {resolved.event ? <h2 className={styles.title}>单站复盘</h2> : <h1 className={styles.title}>单站复盘</h1>}
+          {resolved.event ? (
+            <h2 className={styles.title}>单站复盘</h2>
+          ) : (
+            <h1 className={styles.title}>单站复盘</h1>
+          )}
           <p className={styles.lede}>选择赛段后进入结果、赛控、圈速与天气。</p>
         </div>
         <p className={styles.source}>可用模块 {available}/4</p>

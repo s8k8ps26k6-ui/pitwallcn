@@ -393,8 +393,13 @@ const dateFormats = new Map<string, Intl.DateTimeFormat>();
 function localDate(now: Date, zone: string) {
   let format = dateFormats.get(zone);
   if (!format) {
-    format = new Intl.DateTimeFormat("sv-SE", { timeZone: zone, year:"numeric", month:"2-digit", day:"2-digit" });
-    dateFormats.set(zone,format);
+    format = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    dateFormats.set(zone, format);
   }
   return format.format(now);
 }
@@ -402,13 +407,13 @@ function localDate(now: Date, zone: string) {
 function getSelectionDefinition(now: Date) {
   const activeRace = RACE_DEFINITIONS.find(
     (race) =>
-      race.startDate <= localDate(now,race.timeZone) &&
-      race.endDate >= localDate(now,race.timeZone),
+      race.startDate <= localDate(now, race.timeZone) &&
+      race.endDate >= localDate(now, race.timeZone),
   );
   if (activeRace) return { phase: "current" as const, race: activeRace };
 
   const nextRace = RACE_DEFINITIONS.find(
-    (race) => race.startDate > localDate(now,race.timeZone),
+    (race) => race.startDate > localDate(now, race.timeZone),
   );
   if (nextRace) return { phase: "next" as const, race: nextRace };
 
@@ -439,7 +444,7 @@ export function getSeason2026(now = new Date()): SeasonRace[] {
     eventId: `${race.id}-gp-2026`,
     circuitId: race.id,
     status:
-      race.endDate < localDate(now,race.timeZone)
+      race.endDate < localDate(now, race.timeZone)
         ? "completed"
         : selection.phase !== "off-season" && race.id === selection.race.id
           ? "current"

@@ -1,11 +1,21 @@
-import {useEffect,useMemo,useRef,useState} from "react";
-import {useFrame,useThree} from "@react-three/fiber";
-import {useTexture} from "@react-three/drei";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
-import {ATLAS_RENDER_DEFAULTS,type AtlasRenderSettings} from "@/lib/atlas/render-settings";
-import {getSolarDirection} from "@/lib/atlas/solar";
-import {EARTH_RADIUS} from "./scene-constants";
-import { EARTH_VERTEX_SHADER, EARTH_FRAGMENT_SHADER, CLOUD_VERTEX_SHADER, CLOUD_FRAGMENT_SHADER, ATMOSPHERE_VERTEX_SHADER, ATMOSPHERE_FRAGMENT_SHADER } from "./earth-shaders";
+import {
+  ATLAS_RENDER_DEFAULTS,
+  type AtlasRenderSettings,
+} from "@/lib/atlas/render-settings";
+import { getSolarDirection } from "@/lib/atlas/solar";
+import { EARTH_RADIUS } from "./scene-constants";
+import {
+  EARTH_VERTEX_SHADER,
+  EARTH_FRAGMENT_SHADER,
+  CLOUD_VERTEX_SHADER,
+  CLOUD_FRAGMENT_SHADER,
+  ATMOSPHERE_VERTEX_SHADER,
+  ATMOSPHERE_FRAGMENT_SHADER,
+} from "./earth-shaders";
 
 export function useAtlasSolarDirection(
   renderSettings: AtlasRenderSettings,
@@ -18,7 +28,8 @@ export function useAtlasSolarDirection(
       if (document.hidden) return;
       const fixedDate = new Date(renderSettings.fixedUtc);
       const sourceDate =
-        renderSettings.timeMode === "fixed" && !Number.isNaN(fixedDate.getTime())
+        renderSettings.timeMode === "fixed" &&
+        !Number.isNaN(fixedDate.getTime())
           ? fixedDate
           : new Date();
       direction.copy(getSolarDirection(sourceDate));
@@ -37,12 +48,21 @@ export function useAtlasSolarDirection(
       if (interval) window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [direction, refreshToken, renderSettings.fixedUtc, renderSettings.timeMode]);
+  }, [
+    direction,
+    refreshToken,
+    renderSettings.fixedUtc,
+    renderSettings.timeMode,
+  ]);
 
   return direction;
 }
 
-export function SolarDirectionalLight({ sunDirection }: { sunDirection: THREE.Vector3 }) {
+export function SolarDirectionalLight({
+  sunDirection,
+}: {
+  sunDirection: THREE.Vector3;
+}) {
   const lightRef = useRef<THREE.DirectionalLight>(null);
 
   useFrame(() => {
@@ -83,9 +103,8 @@ export function EarthSystem({
   const earthMaterialRef = useRef<THREE.ShaderMaterial>(null);
   const cloudMaterialRef = useRef<THREE.ShaderMaterial>(null);
   const atmosphereMaterialRef = useRef<THREE.ShaderMaterial>(null);
-  const [highDetailDayMap, setHighDetailDayMap] = useState<THREE.Texture | null>(
-    null,
-  );
+  const [highDetailDayMap, setHighDetailDayMap] =
+    useState<THREE.Texture | null>(null);
   const highDetailDayMapRef = useRef<THREE.Texture | null>(null);
   const { gl } = useThree();
   const [dayMap, nightMap, cloudMap] = useTexture([
@@ -170,7 +189,9 @@ export function EarthSystem({
       uNightSurfaceFloor: { value: ATLAS_RENDER_DEFAULTS.nightSurfaceFloor },
       uDaylightStrength: { value: ATLAS_RENDER_DEFAULTS.daylightStrength },
       uSaturation: { value: ATLAS_RENDER_DEFAULTS.saturation },
-      uCityLightsIntensity: { value: ATLAS_RENDER_DEFAULTS.cityLightsIntensity },
+      uCityLightsIntensity: {
+        value: ATLAS_RENDER_DEFAULTS.cityLightsIntensity,
+      },
       uDayTexel: { value: new THREE.Vector2(1 / 2048, 1 / 1024) },
       uDayFactorDebug: { value: 0 },
       uDayTextureDebug: { value: 0 },
@@ -218,19 +239,28 @@ export function EarthSystem({
       1 - Math.exp(-delta * 5),
     );
     material.uniforms.uFocusPoint.value.normalize();
-    material.uniforms.uNightSurfaceFloor.value = renderSettings.nightSurfaceFloor;
+    material.uniforms.uNightSurfaceFloor.value =
+      renderSettings.nightSurfaceFloor;
     material.uniforms.uDaylightStrength.value = renderSettings.daylightStrength;
     material.uniforms.uSaturation.value = renderSettings.saturation;
-    material.uniforms.uCityLightsIntensity.value = renderSettings.cityLightsIntensity;
-    const image = activeDayMap.image as { width?: number; height?: number } | undefined;
+    material.uniforms.uCityLightsIntensity.value =
+      renderSettings.cityLightsIntensity;
+    const image = activeDayMap.image as
+      | { width?: number; height?: number }
+      | undefined;
     if (image?.width && image.height) {
       material.uniforms.uDayTexel.value.set(1 / image.width, 1 / image.height);
     }
-    material.uniforms.uDayFactorDebug.value = renderSettings.dayFactorDebug ? 1 : 0;
-    material.uniforms.uDayTextureDebug.value = renderSettings.dayTextureDebug ? 1 : 0;
+    material.uniforms.uDayFactorDebug.value = renderSettings.dayFactorDebug
+      ? 1
+      : 0;
+    material.uniforms.uDayTextureDebug.value = renderSettings.dayTextureDebug
+      ? 1
+      : 0;
 
     if (cloudMaterialRef.current) {
-      cloudMaterialRef.current.uniforms.uCloudOpacity.value = renderSettings.cloudsOpacity;
+      cloudMaterialRef.current.uniforms.uCloudOpacity.value =
+        renderSettings.cloudsOpacity;
     }
     if (atmosphereMaterialRef.current) {
       atmosphereMaterialRef.current.uniforms.uAtmosphereAlpha.value =
@@ -241,7 +271,9 @@ export function EarthSystem({
   return (
     <group>
       <mesh>
-        <sphereGeometry args={[EARTH_RADIUS, compact ? 96 : 192, compact ? 72 : 144]} />
+        <sphereGeometry
+          args={[EARTH_RADIUS, compact ? 96 : 192, compact ? 72 : 144]}
+        />
         <shaderMaterial
           toneMapped
           ref={earthMaterialRef}
@@ -251,7 +283,9 @@ export function EarthSystem({
         />
       </mesh>
       <mesh ref={cloudRef} scale={1.0085} renderOrder={2}>
-        <sphereGeometry args={[EARTH_RADIUS, compact ? 64 : 128, compact ? 48 : 96]} />
+        <sphereGeometry
+          args={[EARTH_RADIUS, compact ? 64 : 128, compact ? 48 : 96]}
+        />
         <shaderMaterial
           ref={cloudMaterialRef}
           uniforms={cloudUniforms}
@@ -263,7 +297,9 @@ export function EarthSystem({
         />
       </mesh>
       <mesh scale={1.018} renderOrder={1} visible={!debugDayTexture}>
-        <sphereGeometry args={[EARTH_RADIUS, compact ? 64 : 128, compact ? 48 : 96]} />
+        <sphereGeometry
+          args={[EARTH_RADIUS, compact ? 64 : 128, compact ? 48 : 96]}
+        />
         <shaderMaterial
           ref={atmosphereMaterialRef}
           uniforms={atmosphereUniforms}

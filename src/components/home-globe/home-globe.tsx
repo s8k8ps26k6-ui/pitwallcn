@@ -14,14 +14,8 @@ import { usePathname } from "next/navigation";
 import { getSeasonRaceSelection2026 } from "@/lib/atlas/season-2026";
 import { getSeasonRaces } from "@/lib/atlas/race-detail";
 import { ATLAS_RENDER_DEFAULTS } from "@/lib/atlas/render-settings";
-import {
-  EUROPE_ENTRY_ID,
-  type AtlasViewMode,
-} from "../atlas-v2/view";
-import {
-  useAtlasViewport,
-  useRaceSheet,
-} from "./use-race-sheet";
+import { EUROPE_ENTRY_ID, type AtlasViewMode } from "../atlas-v2/view";
+import { useAtlasViewport, useRaceSheet } from "./use-race-sheet";
 import { Icon } from "../icon";
 import { SiteHeader } from "../site-header";
 import { useGlobeRuntime } from "./use-globe-runtime";
@@ -30,7 +24,10 @@ import { SeasonRail } from "./season-rail";
 import atlas from "../atlas-v2/season-atlas.module.css";
 import styles from "./home-globe.module.css";
 
-const AtlasGlobe = dynamic(() => import("../atlas-v2/atlas-globe").then(m => m.AtlasGlobe), {ssr:false});
+const AtlasGlobe = dynamic(
+  () => import("../atlas-v2/atlas-globe").then((m) => m.AtlasGlobe),
+  { ssr: false },
+);
 
 function saveView(id: string | null, view: AtlasViewMode) {
   const url = new URL(window.location.href);
@@ -60,19 +57,25 @@ class GlobeBoundary extends Component<
     return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
-export function GlobeHomepage({
-  viewport,
-}: { viewport?: { width: number; height: number } } = {}) {
+export function GlobeHomepage() {
   useEffect(() => {
     function restore() {
       const params = new URLSearchParams(location.search);
       const station = params.get("station") ?? params.get("event");
-      const target = getSeasonRaces().find(e => e.race.id === station || e.eventId === station);
+      const target = getSeasonRaces().find(
+        (e) => e.race.id === station || e.eventId === station,
+      );
       const view = params.get("view");
       setSelectedId(target?.race.id ?? null);
-      setMode(view === "europe-focus" ? view : target && view !== "global" ? "station-focus" : "global");
-      setNavigation(v => v + 1);
-      setFocusVersion(v => v + 1);
+      setMode(
+        view === "europe-focus"
+          ? view
+          : target && view !== "global"
+            ? "station-focus"
+            : "global",
+      );
+      setNavigation((v) => v + 1);
+      setFocusVersion((v) => v + 1);
     }
     restore();
     window.addEventListener("popstate", restore);
@@ -175,20 +178,7 @@ export function GlobeHomepage({
     </div>
   );
   return (
-    <div
-      ref={viewportRef}
-      className={styles.viewport}
-      style={
-        viewport
-          ? {
-              width: viewport.width,
-              height: viewport.height,
-              right: "auto",
-              bottom: "auto",
-            }
-          : undefined
-      }
-    >
+    <div ref={viewportRef} className={styles.viewport}>
       <main
         ref={rootRef}
         className={styles.root}
@@ -275,7 +265,11 @@ export function GlobeHomepage({
             </button>
           )}
           {webgl === "supported" && (
-            <button className={styles.locate} onClick={() => navigate("station-focus")} aria-label="定位当前站">
+            <button
+              className={styles.locate}
+              onClick={() => navigate("station-focus")}
+              aria-label="定位当前站"
+            >
               <Icon name="pin" size={16} /> 定位
             </button>
           )}

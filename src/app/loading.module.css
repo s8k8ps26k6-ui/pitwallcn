@@ -1,27 +1,31 @@
 .loading {
   width: min(100%, var(--content));
   margin: 3rem auto;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  color: var(--color-muted);
+  display: grid;
+  gap: 1rem;
+  color: var(--color-ink-2);
   font-size: 0.93rem;
 }
 .loading span {
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 50%;
-  border: 2px solid var(--color-rule-2);
-  border-top-color: var(--color-accent);
-  animation: wait 0.85s linear infinite;
+  height: 2px;
+  overflow: hidden;
+  background: var(--color-rule);
 }
-@keyframes wait {
+.loading span::after {
+  content: "";
+  display: block;
+  width: 25%;
+  height: 100%;
+  background: var(--color-accent);
+  animation: timing 1.3s ease-in-out infinite alternate;
+}
+@keyframes timing {
   to {
-    transform: rotate(360deg);
+    transform: translateX(300%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .loading span {
+  .loading span::after {
     animation: none;
   }
 }

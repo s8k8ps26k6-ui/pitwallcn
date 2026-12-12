@@ -1,19 +1,26 @@
-import {useEffect,useLayoutEffect,useMemo,useRef} from "react";
-import {useFrame,useThree} from "@react-three/fiber";
-import {OrbitControls} from "@react-three/drei";
-import type {OrbitControls as OrbitControlsImpl} from "three-stdlib";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
-import type {SeasonRace} from "@/lib/atlas/season-2026";
-import {latLonToVector3} from "@/lib/atlas/geo";
-import type {AtlasViewMode} from "./view";
-import {EARTH_RADIUS, MOBILE_GLOBAL_DISTANCE, CAMERA_FAR_DISTANCE, CAMERA_NEAR_DISTANCE, EUROPE_REGION} from "./scene-constants";
+import type { SeasonRace } from "@/lib/atlas/season-2026";
+import { latLonToVector3 } from "@/lib/atlas/geo";
+import type { AtlasViewMode } from "./view";
+import {
+  EARTH_RADIUS,
+  MOBILE_GLOBAL_DISTANCE,
+  CAMERA_FAR_DISTANCE,
+  CAMERA_NEAR_DISTANCE,
+  EUROPE_REGION,
+} from "./scene-constants";
 
 const MOBILE_DIAMETER_FRACTION = 0.7;
 
 // Project the tangent to the sphere. Reserve vertical space on short screens.
 function mobileFieldOfView(width: number, height: number) {
   const diameter = Math.min(width * MOBILE_DIAMETER_FRACTION, height * 0.9);
-  const tangent = EARTH_RADIUS / Math.sqrt(MOBILE_GLOBAL_DISTANCE ** 2 - EARTH_RADIUS ** 2);
+  const tangent =
+    EARTH_RADIUS / Math.sqrt(MOBILE_GLOBAL_DISTANCE ** 2 - EARTH_RADIUS ** 2);
   return THREE.MathUtils.radToDeg(2 * Math.atan2(height * tangent, diameter));
 }
 
@@ -61,7 +68,8 @@ export function AtlasControls({
   const frameDirection = useMemo(() => new THREE.Vector3(), []);
   const frameRotation = useMemo(() => new THREE.Quaternion(), []);
 
-  const europeanStation = viewMode === "station-focus" && selectedRace?.region === EUROPE_REGION;
+  const europeanStation =
+    viewMode === "station-focus" && selectedRace?.region === EUROPE_REGION;
   const modeRange =
     viewMode === "global"
       ? { min: CAMERA_NEAR_DISTANCE, max: CAMERA_FAR_DISTANCE }
@@ -92,10 +100,9 @@ export function AtlasControls({
               1,
             ).normalize()
           : homeNormal;
-    const desiredNormal =
-      hasNewAutoFocus
-        ? autoFocusNormal
-        : viewMode === "global"
+    const desiredNormal = hasNewAutoFocus
+      ? autoFocusNormal
+      : viewMode === "global"
         ? homeNormal
         : viewMode === "europe-focus"
           ? europeNormal
@@ -109,11 +116,18 @@ export function AtlasControls({
     const globalDistance = compact
       ? MOBILE_GLOBAL_DISTANCE
       : hasNewAutoFocus
-        ? autoFocusRace?.region === EUROPE_REGION ? 5.35 : 5.25
+        ? autoFocusRace?.region === EUROPE_REGION
+          ? 5.35
+          : 5.25
         : 7.45;
-    const desiredDistance = viewMode === "global"
-      ? globalDistance
-      : viewMode === "europe-focus" ? 3.15 : europeanStation ? 3.04 : 4.58;
+    const desiredDistance =
+      viewMode === "global"
+        ? globalDistance
+        : viewMode === "europe-focus"
+          ? 3.15
+          : europeanStation
+            ? 3.04
+            : 4.58;
 
     if (controls) {
       controls.minDistance = modeRange.min;
@@ -282,7 +296,13 @@ export function AtlasControls({
   );
 }
 
-export function ViewportSync({ compact, fitGlobe }: { compact: boolean; fitGlobe?: boolean }) {
+export function ViewportSync({
+  compact,
+  fitGlobe,
+}: {
+  compact: boolean;
+  fitGlobe?: boolean;
+}) {
   const { camera, gl, size } = useThree();
 
   useLayoutEffect(() => {
@@ -298,7 +318,13 @@ export function ViewportSync({ compact, fitGlobe }: { compact: boolean; fitGlobe
         if (fitGlobe) {
           camera.fov = compact
             ? mobileFieldOfView(width, height)
-            : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) / Math.min(1, camera.aspect)));
+            : THREE.MathUtils.radToDeg(
+                2 *
+                  Math.atan(
+                    Math.tan(THREE.MathUtils.degToRad(25)) /
+                      Math.min(1, camera.aspect),
+                  ),
+              );
         }
         camera.updateProjectionMatrix();
       }

@@ -35,7 +35,7 @@
   font-style: normal;
   font-weight: var(--display-weight);
   letter-spacing: var(--tracking-display);
-  line-height: 1.04;
+  line-height: 1.14;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -52,6 +52,7 @@
   color: var(--color-muted);
   font-size: 0.85rem;
   font-weight: 490;
+  font-variant-numeric: tabular-nums;
   line-height: 1.6;
 }
 
@@ -690,8 +691,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 clamp(0.7rem, 2vw, 1.8rem);
-  font-size: .9rem;
+  font-size: 0.9rem;
   color: var(--color-ink-2);
 }
-.eventNav a { display: inline-flex; align-items: center; min-height: 44px; }
-.eventNav a:is(:hover,[aria-current]) { color: var(--color-accent); }
+.eventNav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.eventNav a:is(:hover, [aria-current]) {
+  color: var(--color-accent);
+}

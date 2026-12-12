@@ -42,6 +42,15 @@ export function RacePanel({
   const [beijingTime, setBeijingTime] = useState(false);
   const schedule = scheduleFor(entry, now, beijingTime);
   const { nextSession, displayZone } = schedule;
+  const remaining =
+    now && nextSession
+      ? Math.max(
+          0,
+          Math.ceil(
+            (Date.parse(nextSession.startTime) - now.getTime()) / 60_000,
+          ),
+        )
+      : 0;
   const info = raceCopy(race);
   const index = events.indexOf(entry);
   const href = `/races/${entry.season}/${entry.eventId}` as Route;
@@ -81,9 +90,18 @@ export function RacePanel({
         <span ref={peekRef} className={styles.peekMeasure} aria-hidden="true" />
         <div className={styles.edition}>
           {now && <RaceFlag country={race.country} />}
-          <label className={styles.round}>ROUND {now ? info.round : "—"} ▾
-            <select aria-label="导航选择赛事" value={race.id} onChange={e => onSelect(e.target.value)}>
-              {events.map(({race:r}) => <option key={r.id} value={r.id}>{raceCopy(r).round} · {raceCopy(r).name}</option>)}
+          <label className={styles.round}>
+            ROUND {now ? info.round : "—"} ▾
+            <select
+              aria-label="导航选择赛事"
+              value={race.id}
+              onChange={(e) => onSelect(e.target.value)}
+            >
+              {events.map(({ race: r }) => (
+                <option key={r.id} value={r.id}>
+                  {raceCopy(r).round} · {raceCopy(r).name}
+                </option>
+              ))}
             </select>
           </label>
           <i />
@@ -130,9 +148,10 @@ export function RacePanel({
         </div>
         {now && nextSession && (
           <p className={styles.next}>
-            {Math.max(0, Math.ceil((Date.parse(nextSession.startTime) - now.getTime()) / 60000)) >= 1440
-              ? "还有 " + Math.floor((Date.parse(nextSession.startTime) - now.getTime()) / 86400000) + " 天"
-              : "还有 " + Math.ceil((Date.parse(nextSession.startTime) - now.getTime()) / 60000) + " 分钟"} · {nextSession.name}　
+            {remaining >= 1440
+              ? "还有 " + Math.floor(remaining / 1440) + " 天"
+              : "还有 " + remaining + " 分钟"}{" "}
+            · {nextSession.name}　
             {formatTime(nextSession.startTime, displayZone)}（
             {beijingTime
               ? "北京时间"

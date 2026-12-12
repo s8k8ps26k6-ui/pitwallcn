@@ -3,9 +3,7 @@ import styles from "@/app/data-pages.module.css";
 import view from "@/app/race-control/log.module.css";
 import { sourceLabel } from "@/lib/f1-labels";
 import { resolveSession, type SessionQuery } from "@/lib/session-selection";
-import {
-  getRaceControlFeedBySession,
-} from "@/lib/race-control-service";
+import { getRaceControlFeedBySession } from "@/lib/race-control-service";
 import type { RaceControlMessage } from "@/lib/types";
 
 export const dynamic = "force-dynamic";

@@ -5,8 +5,10 @@ test("the selected globe race opens its own weekend and track map", async ({
 }) => {
   await page.goto("/");
   await expect(page.locator("[data-home-ready=true]")).toHaveCount(1);
-  await page.getByRole("button", { name: "站点索引" }).click();
+  await page.getByRole("button", { name: "打开导航" }).click();
   await page.getByRole("link", { name: "项目记录" }).click({ trial: true });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button",{name:"打开导航"})).toBeFocused();
   await page.getByLabel("导航选择赛事").selectOption("japan");
   await expect(page.getByRole("heading", { name: "日本大奖赛" })).toBeVisible();
   await page.getByRole("link", { name: "打开赛事详情" }).click();

@@ -2,7 +2,10 @@ import {
   getSeasonCalendarEntries2026,
   type GrandPrixSession,
 } from "./events-2026";
-import { getCircuitRegistry2026, type CircuitRegistryEntry } from "./circuit-registry";
+import {
+  getCircuitRegistry2026,
+  type CircuitRegistryEntry,
+} from "./circuit-registry";
 import {
   getSeason2026,
   getSeasonRaceSelection2026,
@@ -82,7 +85,7 @@ export function getSeasonRaces(now = new Date()): UnifiedRace[] {
   const races = getSeason2026(now);
   const calendarEntries = getSeasonCalendarEntries2026(races);
 
-  const circuits = new Map(getCircuitRegistry2026(races).map(c => [c.id,c]));
+  const circuits = new Map(getCircuitRegistry2026(races).map((c) => [c.id, c]));
   return calendarEntries.map((entry) => {
     const race = races.find((candidate) => candidate.id === entry.circuitId);
     if (!race) {
@@ -136,7 +139,10 @@ export function getSessionLabel(
   return labels[index] ?? session.name ?? `Session ${index + 1}`;
 }
 
-export function getPrimaryRaceMoment(race: UnifiedRace, now = new Date()): RaceMoment {
+export function getPrimaryRaceMoment(
+  race: UnifiedRace,
+  now = new Date(),
+): RaceMoment {
   const confirmedSessions = race.sessions
     .map((session, index) => ({ session, index }))
     .filter(({ session }) => session.isTimeConfirmed)

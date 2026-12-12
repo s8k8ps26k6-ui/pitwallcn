@@ -71,8 +71,12 @@ summary {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .skip-link { transition: none; }
+  html {
+    scroll-behavior: auto;
+  }
+  .skip-link {
+    transition: none;
+  }
 }
 
 :where(a, button, select, input, summary, [tabindex="0"]):focus-visible {
@@ -88,4 +92,17 @@ summary {
 }
 :where(a, button) svg {
   flex-shrink: 0;
+}
+
+:where(time, dd, td, th, output, [data-rank]) {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+:where(a, button, select):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

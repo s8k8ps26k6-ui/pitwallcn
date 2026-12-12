@@ -1,6 +1,9 @@
 import "server-only";
 
-import type { RaceOutlookReport, RaceOutlookRequest } from "./race-outlook-types";
+import type {
+  RaceOutlookReport,
+  RaceOutlookRequest,
+} from "./race-outlook-types";
 
 export type RaceOutlookAdapter = {
   generate(request: RaceOutlookRequest): Promise<RaceOutlookReport | null>;
@@ -29,8 +32,16 @@ export async function generateRaceOutlookOnce(
   const pending = generationLocks.get(key);
   if (pending) return pending;
 
-  const job = adapter.generate(request)
+  const job = adapter
+    .generate(request)
     .then((report) => {
+      if (
+        report &&
+        (report.simulation ||
+          report.eventId !== request.eventId ||
+          report.stage !== request.stage)
+      )
+        return null;
       if (report) reports.set(key, report);
       return report;
     })
@@ -39,30 +50,9 @@ export async function generateRaceOutlookOnce(
   return job;
 }
 
-export function readRaceOutlook(eventId: string, stage: RaceOutlookRequest["stage"]) {
+export function readRaceOutlook(
+  eventId: string,
+  stage: RaceOutlookRequest["stage"],
+) {
   return reports.get(`${eventId}:${stage}`) ?? null;
 }
-
-/** Explicit mock adapter for local verification only; it is never wired to page traffic. */
-export const simulatedRaceOutlookAdapter: RaceOutlookAdapter = {
-  async generate(request) {
-    return {
-      eventId: request.eventId,
-      stage: request.stage,
-      generatedAt: new Date().toISOString(),
-      modelVersion: "simulation/no-model-call",
-      confidence: "low",
-      dataCompleteness: "partial",
-      summary: "模拟报告：仅用于验证版式与缓存锁，不代表真实赛前判断。",
-      oneLapPace: "没有导入真实圈速数据。",
-      longRunPace: "没有导入真实长距离数据。",
-      tyreRisk: "没有导入真实轮胎数据。",
-      weatherOrSafetyCar: "没有导入可靠天气或赛会控制数据。",
-      driversToWatch: [],
-      scenarios: [],
-      evidence: [],
-      inputVersions: request.inputs,
-      simulation: true,
-    };
-  },
-};

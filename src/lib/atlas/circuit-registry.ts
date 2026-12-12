@@ -56,7 +56,6 @@ const CIRCUIT_OVERRIDES: Record<string, CircuitOverride> = {
   hungary: { lengthKm: 4.381, laps: 70 },
   netherlands: { lengthKm: 4.259, laps: 72 },
   italy: { lengthKm: 5.793, laps: 53 },
-  madrid: { },
   azerbaijan: { lengthKm: 6.003, laps: 51 },
   singapore: { lengthKm: 4.94, laps: 62 },
   "united-states": { lengthKm: 5.513, laps: 56 },
@@ -106,5 +105,7 @@ export function getCircuitForRace(
   races: readonly SeasonRace[],
 ) {
   const circuitId = race.circuitId ?? race.id;
-  return getCircuitRegistry2026(races).find((circuit) => circuit.id === circuitId);
+  return getCircuitRegistry2026(races).find(
+    (circuit) => circuit.id === circuitId,
+  );
 }

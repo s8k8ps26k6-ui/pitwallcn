@@ -91,7 +91,8 @@
   margin: 0.8rem 0 0.7rem;
 }
 .raceTitle h1 {
-  font: 710 clamp(2.3rem, min(4.15cqw, 7.8cqh), 4.4rem)/1.16 var(--font-display);
+  font: 710 clamp(2.3rem, min(4.15cqw, 7.8cqh), 4.4rem) / 1.16
+    var(--font-display);
   letter-spacing: -0.045em;
   text-wrap: balance;
   margin-left: -0.04em;
@@ -560,6 +561,22 @@
   }
 }
 
-.round { position:relative; display:inline-flex; align-items:center; min-height:44px; cursor:pointer; }
-.round:focus-within { outline:2px solid var(--color-accent); outline-offset:2px; }
-.round select { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; font-size:1rem; }
+.round {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.round:focus-within {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.round select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 1rem;
+}

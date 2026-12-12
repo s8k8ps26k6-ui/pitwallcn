@@ -2,9 +2,7 @@ import { DataSessionSelector } from "@/components/data-session-selector";
 import styles from "@/app/data-pages.module.css";
 import { sourceLabel } from "@/lib/f1-labels";
 import { resolveSession, type SessionQuery } from "@/lib/session-selection";
-import {
-  getLapAnalysisBySession,
-} from "@/lib/lap-analysis-service";
+import { getLapAnalysisBySession } from "@/lib/lap-analysis-service";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;

@@ -40,8 +40,7 @@ export function DataSessionSelector({
           {meetingName ?? "选择赛段"}
         </h2>
         <p className={styles.sessionCurrent}>
-          {sessionName ??
-            context.reason}
+          {sessionName ?? context.reason}
           {!unavailable && <span className={styles.sessionZone}>北京时间</span>}
         </p>
       </div>
@@ -54,6 +53,7 @@ export function DataSessionSelector({
         {event && <input type="hidden" name="event" value={event} />}
         <label className={styles.fieldLabel}>
           <select
+            key={selectedSessionKey}
             aria-label="赛段 · 北京时间"
             autoComplete="off"
             className={styles.select}
@@ -61,7 +61,6 @@ export function DataSessionSelector({
             name="session"
             disabled={unavailable}
           >
-
             {!selectedSessionKey ? (
               <option value="">暂无可选赛段</option>
             ) : null}
@@ -86,10 +85,30 @@ export function DataSessionSelector({
       </form>
 
       <nav className={styles.eventNav} aria-label="本站数据">
-        {context.eventId && <Link href={`/races/2026/${context.eventId}`}>赛事详情</Link>}
-        {selectedSessionKey && ([["/results","成绩"],["/race-control","赛控"],["/lap-analysis","圈速"],["/weather","天气"]] as const).map(([pathname,label]) =>
-          <Link key={pathname} prefetch={false} aria-current={pathname === action ? "page" : undefined}
-            href={{pathname,query:{event:context.eventId,session:selectedSessionKey}}}>{label}</Link>)}
+        {context.eventId && (
+          <Link href={`/races/2026/${context.eventId}`}>赛事详情</Link>
+        )}
+        {selectedSessionKey &&
+          (
+            [
+              ["/results", "成绩"],
+              ["/race-control", "赛控"],
+              ["/lap-analysis", "圈速"],
+              ["/weather", "天气"],
+            ] as const
+          ).map(([pathname, label]) => (
+            <Link
+              key={pathname}
+              prefetch={false}
+              aria-current={pathname === action ? "page" : undefined}
+              href={{
+                pathname,
+                query: { event: context.eventId, session: selectedSessionKey },
+              }}
+            >
+              {label}
+            </Link>
+          ))}
         <Link href="/schedule">换站</Link>
       </nav>
       {selectedMeeting?.sessions.length ? (

@@ -12,7 +12,7 @@ const routes = [
   "/standings",
   "/results",
   "/lap-analysis",
-  "/project"
+  "/project",
 ] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -22,6 +22,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${siteUrl}${route}`,
     lastModified: now,
     changeFrequency: route === "" ? "daily" : "weekly",
-    priority: route === "" ? 1 : 0.8
+    priority: route === "" ? 1 : 0.8,
   }));
 }

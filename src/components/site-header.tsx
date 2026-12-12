@@ -8,7 +8,10 @@ import { Icon } from "./icon";
 import s from "./site-header.module.css";
 
 const primary = [
-  ["/results","比赛结果"], ["/standings","积分榜"], ["/drivers","车手"], ["/news","F1 资讯"]
+  ["/results", "比赛结果"],
+  ["/standings", "积分榜"],
+  ["/drivers", "车手"],
+  ["/news", "F1 资讯"],
 ] as const;
 
 type Props = {
@@ -20,13 +23,28 @@ type Props = {
 export function SiteHeader({ label = "主导航", disabled, eventId }: Props) {
   const pathname = usePathname();
   const path = pathname.startsWith("/home-next") ? "/" : pathname;
-  const [scope, setScope] = useState<string>();
+  const [query, setQuery] = useState<URLSearchParams>();
   useEffect(() => {
-    const current = new URLSearchParams(location.search).get("event");
-    setScope(eventId ?? path.match(/^\/races\/2026\/([a-z-]+-gp-2026)/)?.[1] ?? current ?? undefined);
-  }, [eventId,path]);
-  const linkTo = (pathname: string) => scope && (pathname === "/results" || pathname === "/schedule")
-    ? {pathname,query:{event:scope}} : {pathname};
+    const sync = () => setQuery(new URLSearchParams(location.search));
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [path]);
+  const scope =
+    eventId ??
+    path.match(/^\/races\/2026\/([a-z-]+-gp-2026)/)?.[1] ??
+    query?.get("event") ??
+    undefined;
+  function linkTo(pathname: string) {
+    if (pathname === "/results")
+      return {
+        pathname,
+        query: { event: scope, session: query?.get("session") ?? undefined },
+      };
+    return pathname === "/schedule" && scope
+      ? { pathname, query: { event: scope } }
+      : { pathname };
+  }
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -66,9 +84,16 @@ export function SiteHeader({ label = "主导航", disabled, eventId }: Props) {
           <span translate="no">LAPMETRY</span>
         </HomeBrandLink>
         <div className={s.primary}>
-          <Link href={linkTo("/schedule")} aria-current={active("/schedule")}>赛历</Link>
+          <Link href={linkTo("/schedule")} aria-current={active("/schedule")}>
+            赛历
+          </Link>
           {primary.map(([href, name]) => (
-            <Link key={href} prefetch={false} href={linkTo(href)} aria-current={active(href)}>
+            <Link
+              key={href}
+              prefetch={false}
+              href={linkTo(href)}
+              aria-current={active(href)}
+            >
               {name}
             </Link>
           ))}
@@ -76,7 +101,11 @@ export function SiteHeader({ label = "主导航", disabled, eventId }: Props) {
         <div className={s.tools}>
           <Link
             className={s.shortcut}
-            href={path === "/schedule" ? "/" : linkTo("/schedule")}
+            href={
+              path === "/schedule"
+                ? { pathname: "/", query: { station: scope } }
+                : linkTo("/schedule")
+            }
           >
             {path === "/schedule" ? "赛事地球" : "赛历"}
           </Link>
@@ -99,12 +128,25 @@ export function SiteHeader({ label = "主导航", disabled, eventId }: Props) {
           aria-label="移动端主导航"
           data-sheet-scroll
         >
-          {primary.map(([href,name]) => (
-            <Link key={href} onClick={() => setOpen(false)} prefetch={false} href={linkTo(href)} aria-current={active(href)}>
-              {name}<Icon name="next" size={15}/>
+          {primary.map(([href, name]) => (
+            <Link
+              key={href}
+              onClick={() => setOpen(false)}
+              prefetch={false}
+              href={linkTo(href)}
+              aria-current={active(href)}
+            >
+              {name}
+              <Icon name="next" size={15} />
             </Link>
           ))}
-          <Link className={s.archive} href="/project" onClick={() => setOpen(false)}>项目记录</Link>
+          <Link
+            className={s.archive}
+            href="/project"
+            onClick={() => setOpen(false)}
+          >
+            项目记录
+          </Link>
         </nav>
       )}
     </header>

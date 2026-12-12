@@ -6,7 +6,7 @@ test('home-next current event is directly reachable and selection updates its da
   const home=page.getByRole('main',{name:'LAPMETRY 全球赛事首页原型'});
   await expect(home).toHaveAttribute('data-home-ready','true');
   await expect(home).toHaveAttribute('data-selected-event','sao-paulo');
-  await page.getByRole('button',{name:'站点索引',exact:true}).click();
+  await expect(page.getByLabel('导航选择赛事')).toBeVisible();
   await page.getByLabel('导航选择赛事',{exact:true}).selectOption('japan');
   await expect(home).toHaveAttribute('data-selected-event','japan');
   if(info.project.name==='mobile-chromium') {
@@ -30,7 +30,7 @@ test('desktop panel can collapse without removing the globe stage or navigation'
   await page.getByRole('button',{name:'打开赛事面板'}).click();
   await expect(page.getByTestId('race-sheet')).toBeVisible();
   await page.getByRole('navigation',{name:'首页主导航'}).getByRole('link',{name:'赛历',exact:true}).click();
-  await expect(page).toHaveURL(/\/schedule$/);
+  await expect(page).toHaveURL(/\/schedule\?event=[a-z-]+-gp-2026$/);
   await expect.poll(()=>page.evaluate(()=>document.body.style.position)).not.toBe('fixed');
 });
 

@@ -107,10 +107,22 @@
   transform-origin: top right;
   animation: reveal 0.19s var(--ease-out);
 }
-.menu a { min-height:48px; justify-content:space-between; color:var(--color-ink); }
-.menu svg { color:var(--color-muted); }
-.menu .archive { border-top:1px solid var(--color-rule); font-size:.82rem; color:var(--color-muted); }
-.menu a:hover { color:var(--color-accent); }
+.menu a {
+  min-height: 48px;
+  justify-content: space-between;
+  color: var(--color-ink);
+}
+.menu svg {
+  color: var(--color-muted);
+}
+.menu .archive {
+  border-top: 1px solid var(--color-rule);
+  font-size: 0.82rem;
+  color: var(--color-muted);
+}
+.menu a:hover {
+  color: var(--color-accent);
+}
 @keyframes reveal {
   from {
     opacity: 0;

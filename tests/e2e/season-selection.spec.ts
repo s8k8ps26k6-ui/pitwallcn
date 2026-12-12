@@ -44,15 +44,14 @@ test("the race panel, details and calendar follow one selection", async ({
       "/schedule?event=" + eventId,
     );
   } else {
-    await page.getByRole("button", { name: "赛事脉搏", exact: true }).click();
-    await expect(page.getByRole("region", { name: "赛事脉搏" })).toContainText(
-      title,
-    );
-    await page.keyboard.press("Escape");
+    await expect(page.getByRole("navigation",{name:"主要导航"}).getByRole("link",{name:"赛历"})).toHaveAttribute("href","/schedule?event="+eventId);
+    await expect(panel.getByRole("heading",{level:1})).toHaveText(title);
   }
   const handle = panel.locator("[data-sheet-handle]");
   await handle.click();
-  await panel.getByRole("link", { name: "近期成绩" }).focus();
+  const results = panel.getByRole("link", { name: "本站成绩" });
+  await expect(results).toHaveAttribute("href","/results?event="+eventId);
+  await results.focus();
   await page.keyboard.press("Escape");
   await expect(handle).toBeFocused();
   await expect(panel).toHaveAttribute("data-stop", "collapsed");

@@ -79,13 +79,13 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 async function expectAtlasReady(page: Page, projectName: string) {
   await expect(
-    page.getByRole("region", { name: "2026 Formula 1 season atlas" }),
+    page.getByRole("region", { name: "交互式全球赛事地球" }),
   ).toBeVisible();
   if (projectName === "desktop-chromium") {
     await expect(page.locator("canvas")).toBeVisible({ timeout: 30_000 });
   } else {
     await expect(
-      page.getByText("WEBGL IS REQUIRED FOR THE LIVE GLOBE"),
+      page.getByText("静态夜景 · 交互地球不可用"),
     ).toBeVisible();
   }
   await page.waitForTimeout(500);
@@ -98,47 +98,37 @@ async function leaveAtlas(page: Page) {
   ).toBeVisible();
 }
 
-test("homepage owns the race pulse and F1 news dock", async ({ page }, testInfo) => {
+test("one mobile menu and one race sheet replace the competing dock", async ({page}) => {
   const issues = observeBrowserIssues(page);
   const response = await page.goto("/");
-
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole("navigation", { name: "主要导航" })).toBeVisible();
-  await expect(page.locator('nav[aria-label="赛事快捷坞"]')).toHaveCount(1);
-  await expect(page.getByText("赛事脉搏", { exact: true })).toHaveCount(1);
-  await expect(page.getByText("F1 资讯", { exact: true })).toHaveCount(1);
+  await expect(page.getByRole("navigation", {name:"主要导航"})).toBeVisible();
+  await expect(page.locator('[aria-label="赛事快捷坞"]')).toHaveCount(0);
+  await expect(page.getByText("赛事脉搏")).toHaveCount(0);
+  await page.getByRole("button",{name:"打开导航"}).click();
+  const menu = page.getByRole("navigation",{name:"移动端主导航"});
+  await expect(menu.getByRole("link")).toHaveText(["比赛结果","积分榜","车手","F1 资讯","项目记录"]);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
-
-  if (testInfo.project.name === "mobile-chromium") {
-    const dock = page.getByRole("navigation", { name: "赛事快捷坞" });
-    await expect(dock).toBeVisible();
-    await dock.getByRole("button", { name: "赛事脉搏" }).click();
-    await expect(page.getByRole("region", { name: "赛事脉搏" })).toBeVisible();
-    await page.getByRole("button", { name: "关闭赛事脉搏" }).click();
-    await expect(page.getByRole("region", { name: "赛事脉搏" })).toHaveCount(0);
-  }
-
   expectNoBrowserIssues(issues);
 });
 
-test("homepage to Atlas client navigation drops homepage-only content", async ({ page }, testInfo) => {
+test("Atlas links preserve a station through migration and reload", async ({page},testInfo) => {
   const issues = observeBrowserIssues(page);
-  await page.goto("/");
-  await page.getByRole("link", { name: "探索 Atlas", exact: true }).click();
-
-  await expect(page).toHaveURL(/\/atlas-v2$/);
-  await expect(page.getByRole("navigation", { name: "赛事快捷坞" })).toHaveCount(0);
-  await expect(page.getByText("赛事脉搏", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("F1 资讯", { exact: true })).toHaveCount(0);
-  await expectAtlasReady(page, testInfo.project.name);
+  await page.goto("/atlas-v2?station=japan-gp-2026");
+  await expect(page).toHaveURL(/\/\?station=japan-gp-2026$/);
+  await expect(page.locator("main")).toHaveAttribute("data-selected-event","japan");
+  await expectAtlasReady(page,testInfo.project.name);
+  await page.reload();
+  await expect(page.locator("main")).toHaveAttribute("data-selected-event","japan");
   await expectNoHorizontalOverflow(page);
-  expectNoBrowserIssues(issues);
   await leaveAtlas(page);
   expectNoBrowserIssues(issues);
 });
 
 const secondaryRoutes = [
-  { path: "/atlas-v2", landmarkRole: "region", landmark: "2026 Formula 1 season atlas" },
+  { path: "/atlas-v2", landmarkRole: "region", landmark: "交互式全球赛事地球" },
   { path: "/schedule", landmarkRole: "navigation", landmark: "Season navigation" },
   { path: "/races/2026/netherlands-gp-2026", landmarkRole: "navigation", landmark: "比赛站详情分区" },
 ] as const;
@@ -151,7 +141,7 @@ for (const route of secondaryRoutes) {
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("navigation", { name: "赛事快捷坞" })).toHaveCount(0);
     await expect(page.getByText("赛事脉搏", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("F1 资讯", { exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-site-header] a[href="/news"]')).toHaveCount(1);
     await expect(page.getByRole(route.landmarkRole, { name: route.landmark })).toBeVisible();
     if (route.path === "/atlas-v2") {
       await expectAtlasReady(page, testInfo.project.name);
@@ -173,7 +163,7 @@ test("/race-weekend keeps the shared shell without homepage-only content", async
   await expect(page.locator('nav[aria-label="主导航"]')).toHaveCount(1);
   await expect(page.locator('nav[aria-label="赛事快捷坞"]')).toHaveCount(0);
   await expect(page.getByText("赛事脉搏", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("F1 资讯", { exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-site-header] a[href="/news"]')).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "单站复盘" })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   expectNoBrowserIssues(issues);
@@ -299,7 +289,7 @@ test("404 keeps shared navigation and excludes homepage-only content", async ({ 
   await expect(page.getByRole("link", { name: "LAPMETRY 首页" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "赛事快捷坞" })).toHaveCount(0);
   await expect(page.getByText("赛事脉搏", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("F1 资讯", { exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-site-header] a[href="/news"]')).toHaveCount(1);
   await expectNoHorizontalOverflow(page);
   expectNoBrowserIssues(issues, { allowDocument404: true });
 });
@@ -314,7 +304,7 @@ test("event-detail 404 excludes homepage-only content", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
   await expect(page.locator('nav[aria-label="赛事快捷坞"]')).toHaveCount(0);
   await expect(page.getByText("赛事脉搏", { exact: true })).toHaveCount(0);
-  await expect(page.getByText("F1 资讯", { exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-site-header] a[href="/news"]')).toHaveCount(1);
   await expectNoHorizontalOverflow(page);
   expectNoBrowserIssues(issues, { allowDocument404: true });
 });
@@ -327,10 +317,11 @@ test("homepage remains usable with reduced motion", async ({ page }, testInfo) =
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("navigation", { name: "主要导航" })).toBeVisible();
   if (testInfo.project.name === "mobile-chromium") {
-    const dock = page.getByRole("navigation", { name: "赛事快捷坞" });
-    await expect(dock).toBeVisible();
-    await dock.getByRole("button", { name: "赛事脉搏" }).click();
-    await expect(page.getByRole("region", { name: "赛事脉搏" })).toBeVisible();
+    const sheet = page.getByTestId("race-sheet");
+    await sheet.locator("[data-sheet-handle]").click();
+    await expect(sheet).toHaveAttribute("data-stop","expanded");
+    await sheet.locator("[data-sheet-handle]").click();
+    await expect(sheet).toHaveAttribute("data-stop","collapsed");
   }
   await expectNoHorizontalOverflow(page);
   expectNoBrowserIssues(issues);
