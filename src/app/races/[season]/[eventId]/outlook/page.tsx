@@ -27,7 +27,7 @@ export default async function RaceOutlookPage({
         fallbackHref={`/races/2026/${eventId}` as Route}
         fallbackLabel="返回比赛周"
       />
-      <p className="eyebrow">AI Race Outlook</p>
+      <p className="font-mono text-xs uppercase tracking-widest text-zinc-400">AI Race Outlook</p>
       <h1 className="mt-3 text-4xl font-bold tracking-tight text-white sm:text-6xl">
         {race.race.name}
       </h1>

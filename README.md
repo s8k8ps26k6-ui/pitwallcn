@@ -23,12 +23,12 @@ LAPMETRY is an independent, unofficial Chinese-language Formula 1 data and race-
 | Product work | Design and architecture notes, prototypes and separate development branches |
 | Maintenance | Issues, pull requests, contribution and security guidance, and automated code-quality checks |
 
-**Important:** A route or prototype existing in the source does not guarantee that every live dataset, session or deployment URL is currently operational. Some features use static or mock data, while others depend on OpenF1 availability. We aim to communicate missing or delayed data explicitly.
+**Important:** A route or prototype existing in the source does not guarantee that every live dataset, session or deployment URL is currently operational. The 2026 calendar and circuit outlines are local. Session data depends on OpenF1 availability. Live timing is disconnected. We aim to communicate missing or delayed data explicitly.
 
 ## Current Modules
 
-- `/` Home dashboard
-- `/schedule` Race calendar and next-race countdown
+- `/` Interactive season globe and race weekend sheet
+- `/schedule` Race calendar with sprint filter
 - `/race-control` Race Control message feed
 - `/race-weekend` Race-weekend recap page
 - `/results` Session results and classification table
@@ -53,7 +53,7 @@ LAPMETRY is an independent, unofficial Chinese-language Formula 1 data and race-
 - React
 - TypeScript
 - Tailwind CSS
-- Recharts
+- Three.js and React Three Fiber
 - OpenF1 API
 - Vercel deployment
 
