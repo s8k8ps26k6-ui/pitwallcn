@@ -801,7 +801,9 @@ function RaceLabel({
             point: projected,
             viewportWidth: size.width,
             viewportHeight: size.height,
-            preferred: compact ? [0, 22] : anchor.labelOffset,
+            // The short landscape stage uses a centered label below the pin.
+            preferred: compact || size.height <= 400 ? [0, 22] : anchor.labelOffset,
+            labelWidth: size.height <= 400 ? 80 : 146,
             safeInsets,
           })
         : null;
@@ -1124,16 +1126,12 @@ function EuropeEntryNode({
   normal,
   position,
   hovered,
-  current,
-  visible,
   compact,
   onSelect,
 }: {
   normal: THREE.Vector3;
   position: THREE.Vector3;
   hovered: boolean;
-  current: boolean;
-  visible: boolean;
   compact: boolean;
   onSelect: (targetId: string) => void;
 }) {
@@ -1148,7 +1146,6 @@ function EuropeEntryNode({
   const projected = useMemo(() => new THREE.Vector3(), []);
   const quaternion = useMemo(() => tangentQuaternion(normal), [normal]);
   const warm = useMemo(() => new THREE.Color("#e2c988"), []);
-  const cold = useMemo(() => new THREE.Color("#c4dcf0"), []);
 
   useEffect(() => {
     visibilityRef.current = 0;
@@ -1174,7 +1171,7 @@ function EuropeEntryNode({
             safeInsets: getSafeViewportInsets(size, compact),
           })
         : null;
-    const target = visible && placement ? 1 : 0;
+    const target = placement ? 1 : 0;
     visibilityRef.current = THREE.MathUtils.damp(
       visibilityRef.current,
       target,
@@ -1182,8 +1179,8 @@ function EuropeEntryNode({
       delta,
     );
     const value = visibilityRef.current;
-    const energy = hovered ? 0.66 : current ? 0.46 : 0.24;
-    const targetColor = current || hovered ? warm : cold;
+    const energy = hovered ? 0.66 : 0.46;
+    const targetColor = warm;
     if (groupRef.current) {
       groupRef.current.visible = value > 0.004;
       groupRef.current.scale.setScalar(0.98 + energy * 0.08);
@@ -1533,6 +1530,7 @@ function RaycastMagnet({
   }, [camera, compact, projected, raycaster, size, targets]);
 
   useEffect(() => {
+    pointerInside.current = false;
     stableIdRef.current = null;
     stableSinceRef.current = 0;
     pendingIdRef.current = null;
@@ -1549,9 +1547,8 @@ function RaycastMagnet({
         ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
         -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
       );
-      pointerInside.current = true;
+      pointerInside.current = event.pointerType !== "touch" && performance.now() >= suspendUntilRef.current;
     };
-    const handleEnter = (event: PointerEvent) => updatePointer(event);
     const handleMove = (event: PointerEvent) => {
       updatePointer(event);
       const start = pointerDown.current;
@@ -1603,7 +1600,6 @@ function RaycastMagnet({
       canvas.style.cursor = tappedTarget ? "pointer" : "grab";
     };
 
-    canvas.addEventListener("pointerenter", handleEnter);
     canvas.addEventListener("pointermove", handleMove);
     canvas.addEventListener("pointerleave", handleLeave);
     canvas.addEventListener("pointerdown", handleDown);
@@ -1612,7 +1608,6 @@ function RaycastMagnet({
     canvas.style.cursor = "grab";
 
     return () => {
-      canvas.removeEventListener("pointerenter", handleEnter);
       canvas.removeEventListener("pointermove", handleMove);
       canvas.removeEventListener("pointerleave", handleLeave);
       canvas.removeEventListener("pointerdown", handleDown);
@@ -1752,12 +1747,13 @@ function AtlasControls({
   const frameDirection = useMemo(() => new THREE.Vector3(), []);
   const frameRotation = useMemo(() => new THREE.Quaternion(), []);
 
+  const europeanStation = viewMode === "station-focus" && selectedRace?.region === EUROPE_REGION;
   const modeRange =
     viewMode === "global"
       ? { min: CAMERA_NEAR_DISTANCE, max: CAMERA_FAR_DISTANCE }
       : viewMode === "europe-focus"
-        ? { min: 4.55, max: 6.4 }
-        : { min: 4.25, max: 5.85 };
+        ? { min: 2.8, max: 6.4 }
+        : { min: europeanStation ? 2.8 : 4.25, max: 5.85 };
 
   useEffect(() => {
     const hasNewNavigation = appliedNavigationRef.current !== navigationVersion;
@@ -1803,7 +1799,7 @@ function AtlasControls({
         : 7.45;
     const desiredDistance = viewMode === "global"
       ? globalDistance
-      : viewMode === "europe-focus" ? 5.08 : 4.58;
+      : viewMode === "europe-focus" ? 3.15 : europeanStation ? 3.04 : 4.58;
 
     if (controls) {
       controls.minDistance = modeRange.min;
@@ -1846,6 +1842,7 @@ function AtlasControls({
     navigationVersion,
     reducedMotion,
     selectedRace,
+    europeanStation,
     viewMode,
     zeroTarget,
   ]);
@@ -2116,12 +2113,13 @@ function AtlasScene({
     viewMode === "europe-focus" ||
     (viewMode === "station-focus" &&
       selectedRace?.region === EUROPE_REGION);
-  const currentFocusAnchor =
-    viewMode === "global" && currentRace.region === EUROPE_REGION
-      ? europeEntry
-      : anchorMap.get(currentRace.id) ?? null;
+  // The region replaces the station at world scale. Render and hit testing
+  // must agree, otherwise an invisible Europe target still captures taps.
+  const europeOverview =
+    viewMode === "global" && (selectedRace ?? currentRace).region === EUROPE_REGION;
+  const currentFocusAnchor = anchorMap.get(currentRace.id) ?? null;
   const solarDirection = useAtlasSolarDirection(renderSettings, autoFocusVersion);
-  const activeFocusAnchor = selectedRace
+  const activeFocusAnchor = europeOverview ? europeEntry : selectedRace
     ? anchorMap.get(selectedRace.id) ?? null
     : hoveredTargetId === EUROPE_ENTRY_ID
       ? europeEntry
@@ -2140,19 +2138,7 @@ function AtlasScene({
     onSceneReady();
   }, [onSceneReady]);
   const interactiveTargets = useMemo<InteractiveTarget[]>(() => {
-    if (viewMode === "global") {
-      return [
-        ...stationAnchors
-          .filter((anchor) => anchor.race.region !== EUROPE_REGION)
-          .map((anchor) => ({
-            id: anchor.race.id,
-            kind: "station" as const,
-            normal: anchor.normal,
-            position: anchor.position,
-          })),
-        europeEntry,
-      ];
-    }
+    if (europeOverview) return [europeEntry];
     if (isEuropeContext) {
       return europeAnchors.map((anchor) => ({
         id: anchor.race.id,
@@ -2174,7 +2160,7 @@ function AtlasScene({
     europeEntry,
     isEuropeContext,
     stationAnchors,
-    viewMode,
+    europeOverview,
   ]);
 
   return (
@@ -2197,7 +2183,7 @@ function AtlasScene({
         renderSettings={renderSettings}
       />
       <EuropePlate active={isEuropeContext} reducedMotion={reducedMotion} />
-      {stationAnchors.map((anchor) => {
+      {!europeOverview && stationAnchors.map((anchor) => {
         const { race } = anchor;
         const hovered = hoveredTargetId === race.id;
         const selected = selectedRace?.id === race.id;
@@ -2248,15 +2234,13 @@ function AtlasScene({
           />
         );
       })}
-      <EuropeEntryNode
+      {europeOverview && <EuropeEntryNode
         normal={europeEntry.normal}
         position={europeEntry.position}
         hovered={hoveredTargetId === EUROPE_ENTRY_ID}
-        current={currentRace.region === EUROPE_REGION}
-        visible={viewMode === "global"}
         compact={compact}
         onSelect={onSelectTarget}
-      />
+      />}
       <FocusParticles
         focusPosition={activeFocusAnchor?.position ?? null}
         level={focusLevel}

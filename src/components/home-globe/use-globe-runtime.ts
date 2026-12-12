@@ -17,10 +17,11 @@ export function useGlobeRuntime(rootRef: RefObject<HTMLElement | null>) {
       if (!document.hidden) setNow(new Date());
     };
     const sync = () => {
-      setCompact(
-        (rootRef.current?.getBoundingClientRect().width ?? window.innerWidth) <=
-          800,
-      );
+      const bounds = rootRef.current?.getBoundingClientRect();
+      const width = bounds?.width ?? window.innerWidth;
+      const height = bounds?.height ?? window.innerHeight;
+      // Short landscape uses a static side panel, never the portrait spring.
+      setCompact(width <= 800 && (width < 520 || height > 480));
       setReduced(preference.matches);
     };
     const visibility = () => {

@@ -36,6 +36,7 @@ test('desktop panel can collapse without removing the globe stage or navigation'
 
 test('real globe remains the same Canvas across mobile sheet and desktop panel states',async({page},info)=>{
   test.skip(info.project.name==='mobile-chromium','Fallback project deliberately disables WebGL');
+  await page.clock.setFixedTime(new Date('2026-06-06T12:00Z'));
   await page.goto('/home-next?measure=1');
   const canvas=page.locator('canvas');
   await expect(canvas).toHaveAttribute('data-atlas-first-frame-at',/\d/,{timeout:30000});
@@ -53,4 +54,43 @@ test('real globe remains the same Canvas across mobile sheet and desktop panel s
   await page.getByRole('button',{name:'返回地球',exact:true}).click();
   await expect(anchor).toHaveCSS('display', 'block');
   expect(await canvas.evaluate((node,previous)=>node===previous,identity)).toBe(true);
+});
+
+test("the active region replaces Europe with its stations and clears on exit", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile-chromium", "Fallback project has no WebGL");
+  await page.setViewportSize({ width: 390, height: 736 });
+  await page.clock.setFixedTime(new Date("2026-06-06T12:00Z"));
+  await page.goto("/");
+  const region = page.locator('[data-atlas-target="europe-season"]');
+  const monaco = page.locator('[data-atlas-station-label="monaco"]');
+  await expect(region).toBeVisible({ timeout: 30000 });
+  await expect(page.locator("[data-atlas-station-label]")).toHaveCount(0);
+  await region.click();
+  await expect(region).toHaveCount(0);
+  await expect(monaco).toHaveAttribute("data-atlas-visible", "true");
+  await expect(monaco).toHaveAttribute("data-emphasis", "current");
+  await expect(page.locator('[data-emphasis="hovered"][data-atlas-visible="true"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "上一站" }).click();
+  await expect(page.locator("main")).toHaveAttribute("data-selected-event", "canada");
+  await page.getByRole("button", { name: "全球", exact: true }).click();
+  await expect(region).toHaveCount(0);
+  await expect(page.locator('[data-atlas-station-label="canada"]')).toHaveAttribute("data-atlas-visible", "true");
+  await page.getByRole("button", { name: "下一站" }).click();
+  await expect(region).toBeVisible();
+});
+
+test("landscape keeps both actions above the browser edge after rotation", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile-chromium", "Touch viewport");
+  await page.clock.setFixedTime(new Date("2026-12-12T12:00Z"));
+  await page.goto("/");
+  const sheet = page.getByTestId("race-sheet");
+  for (const [width, height] of [[874, 291], [844, 390], [667, 285], [568, 252], [390, 736]]) {
+    await page.setViewportSize({ width, height });
+    await expect(sheet.getByRole("link", { name: "打开赛事详情" })).toBeInViewport({ ratio: 0.99 });
+    await expect(sheet.locator("[data-sheet-handle]")).toBeInViewport({ ratio: 0.99 });
+    await sheet.locator("[data-sheet-handle]").click();
+    await expect(sheet).toHaveAttribute("data-stop", "expanded");
+    await sheet.locator("[data-sheet-handle]").click();
+    await expect(sheet).toHaveAttribute("data-stop", "collapsed");
+  }
 });

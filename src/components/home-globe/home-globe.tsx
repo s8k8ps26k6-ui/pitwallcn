@@ -100,19 +100,29 @@ export function GlobeHomepage({
   const select = useCallback(
     (id: string) => {
       if (id === EUROPE_ENTRY_ID) {
+        setHoveredId(null);
         setMode("europe-focus");
         setNavigation((v) => v + 1);
         return;
       }
+      const overview =
+        mode === "global" ||
+        (mode === "station-focus" && race.region !== "EUROPE");
+      const enterRegion =
+        overview && races.find((item) => item.id === id)?.region === "EUROPE";
+      setHoveredId(null);
       setSelectedId(id);
-      setMode("station-focus");
+      setMode(enterRegion ? "global" : "station-focus");
+      if (enterRegion) setFocusVersion((v) => v + 1);
       setNavigation((v) => v + 1);
       setPanelOpen(true);
       bodyRef.current?.scrollTo(0, 0);
     },
-    [bodyRef],
+    [bodyRef, mode, race.region, races],
   );
   const navigate = (nextMode: AtlasViewMode) => {
+    setHoveredId(null);
+    if (nextMode === "global") setFocusVersion((v) => v + 1);
     setMode(nextMode);
     setNavigation((v) => v + 1);
   };
@@ -180,8 +190,8 @@ export function GlobeHomepage({
                 hoveredTargetId={hoveredId}
                 hoveredRace={races.find((r) => r.id === hoveredId) ?? null}
                 selectedRace={selectedId ? race : null}
-                currentRace={automatic.race}
-                autoFocusRace={automatic.race}
+                currentRace={race}
+                autoFocusRace={race}
                 autoFocusVersion={focusVersion}
                 viewMode={mode}
                 navigationVersion={navigation}

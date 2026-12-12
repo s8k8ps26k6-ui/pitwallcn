@@ -9,7 +9,7 @@ test("Atlas keeps English map labels at native size after zoom and recenter", as
   const city = page.locator('[data-atlas-station-label="abu-dhabi"] button');
   const europe = page.locator('[data-atlas-target="europe-season"]');
   await expect(city).toBeVisible({ timeout: 30_000 });
-  await expect(europe).toHaveText("Europe");
+  await expect(europe).toHaveCount(0);
   await expect(city).toContainText("Abu Dhabi");
   const renderedSize = () => city.evaluate(node => ({
     css: (node as HTMLButtonElement).offsetHeight,
