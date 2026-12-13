@@ -54,7 +54,10 @@ test("the race panel, details and calendar follow one selection", async ({
   const handle = panel.locator("[data-sheet-handle]");
   await handle.click();
   const results = panel.getByRole("link", { name: "本站成绩" });
-  await expect(results).toHaveAttribute("href", "/results?event=" + eventId);
+  await expect(results).toHaveAttribute(
+    "href",
+    `/races/2026/${eventId}?section=data`,
+  );
   await results.focus();
   await page.keyboard.press("Escape");
   await expect(handle).toBeFocused();

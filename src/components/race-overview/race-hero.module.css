@@ -171,3 +171,54 @@
     font-size: 0.83rem;
   }
 }
+
+.compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-block: clamp(0.85rem, 2vw, 2rem) clamp(1rem, 2vw, 2rem);
+}
+.compact .identity {
+  min-width: 0;
+  align-self: center;
+}
+.compact h1 {
+  font-size: clamp(1.72rem, 4.2vw, 3.4rem);
+  margin-block: 0.68rem 0;
+  letter-spacing: -0.038em;
+  line-height: 1.2;
+}
+.compact .edition {
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  gap: clamp(0.45rem, 2vw, 0.85rem);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.trace {
+  width: clamp(4.5rem, 19vw, 9.5rem);
+  flex: none;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 390px) {
+  .compact .edition,
+  .compact .edition span:nth-child(2) {
+    font-size: 0.75rem;
+  }
+  .trace {
+    width: 16vw;
+  }
+}
+@media (max-width: 359px) {
+  .compact .edition {
+    gap: 0.32rem;
+  }
+  .compact .edition i {
+    display: none;
+  }
+}

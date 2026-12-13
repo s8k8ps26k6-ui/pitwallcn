@@ -1,0 +1,176 @@
+.browser,
+.panel {
+  min-width: 0;
+}
+.meeting {
+  margin-top: 1.75rem;
+  font-size: 1.21rem;
+  font-weight: 610;
+}
+.controls {
+  display: grid;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--color-paper);
+  padding-block: 0.62rem 0.85rem;
+}
+.session,
+.picker,
+.switcher a {
+  display: flex;
+  align-items: center;
+}
+.session {
+  min-width: 0;
+  gap: 0.6rem;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+}
+.zone {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+.picker {
+  position: relative;
+  min-width: 0;
+  color: var(--color-ink);
+}
+.picker svg {
+  position: absolute;
+  right: 1px;
+  pointer-events: none;
+  color: var(--color-ink-2);
+}
+.picker select {
+  appearance: none;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  text-align: right;
+  text-align-last: right;
+  font: 540 1rem/1.35 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  padding: 0 1.45rem 0 0;
+  color: inherit;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  background: transparent;
+}
+.picker option,
+.picker optgroup {
+  background: var(--color-paper-2);
+  text-align: left;
+}
+.picker select:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+.switcher {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #17191c;
+  padding: 3px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #ffffff09;
+}
+.switcher a {
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  gap: clamp(0.3rem, 1.4vw, 0.5rem);
+  font-size: 0.91rem;
+  font-weight: 540;
+  color: var(--color-ink-2);
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.switcher a svg {
+  flex-shrink: 0;
+  color: var(--color-muted);
+}
+.switcher a[aria-current] {
+  background: #303236;
+  box-shadow:
+    0 1px 3px #0005,
+    inset 0 0 0 1px #ffffff0b;
+  color: var(--color-accent);
+  font-weight: 660;
+}
+.switcher a[aria-current] svg {
+  color: currentColor;
+}
+.panel {
+  min-height: 12rem;
+}
+.panel > section:first-child {
+  margin-top: 1rem;
+}
+.loading,
+.feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 1.85rem;
+  color: var(--color-muted);
+  font-size: 0.93rem;
+  line-height: 1.6;
+}
+.feedback button {
+  color: var(--color-accent);
+  min-height: 44px;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .switcher a {
+    font-size: 0.83rem;
+  }
+  .switcher a svg {
+    width: 15px;
+  }
+  .session {
+    gap: 0.28rem;
+  }
+  .zone {
+    font-size: 0.72rem;
+  }
+}
+@media (min-width: 800px) {
+  .controls {
+    grid-template-columns: minmax(0, 23rem) minmax(22rem, 31rem);
+    justify-content: space-between;
+    padding-block: 1.45rem 1rem;
+    gap: 1.75rem;
+  }
+  .session {
+    gap: 1rem;
+    justify-content: flex-start;
+  }
+  .picker select {
+    padding: 0 2.2rem 0 0.85rem;
+    border: 1px solid var(--color-rule-2);
+    text-align: left;
+    text-align-last: left;
+    border-radius: 6px;
+  }
+  .picker svg {
+    right: 0.75rem;
+  }
+  .panel > section:first-child {
+    margin-top: 1.65rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .switcher a {
+    transition:
+      color 120ms,
+      background-color 150ms;
+  }
+}
+.source {
+  color: var(--color-muted);
+  font: 500 0.8rem var(--font-body);
+  padding-block: 1.25rem;
+}

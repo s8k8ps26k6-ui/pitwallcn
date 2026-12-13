@@ -15,9 +15,11 @@ test("favorite filters survive reload and detail navigation", async ({
   ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "比赛数据", exact: true }).click();
   const data = page.getByRole("navigation", { name: "比赛数据" });
+  const session = await page.locator("select[name=session]").inputValue();
   await expect(data.getByRole("link", { name: /赛道天气/ })).toHaveAttribute(
     "href",
-    "/weather?event=japan-gp-2026",
+    "/races/2026/japan-gp-2026?section=data&view=weather" +
+      (session ? "&session=" + session : ""),
   );
   await page.reload();
   await expect(data).toBeVisible();
@@ -35,9 +37,21 @@ test("invalid input cannot silently display another meeting", async ({
     await page.goto("/" + route + "?event=japan-gp-2026&session=1&session=2");
     await expect(page.getByText("无效赛事或赛段链接")).toBeVisible();
     await expect(page.locator("select[name=session]")).toBeDisabled();
-    await expect(page.locator('input[name="event"]')).toHaveValue(
-      "japan-gp-2026",
-    );
+    const path = "/races/2026/japan-gp-2026?section=data";
+    const view = route === "results" ? "" : "&view=" + route;
+    await expect(page).toHaveURL(path + view + "&session=1&session=2");
+    await expect(
+      page.getByRole("heading", { name: "日本大奖赛" }),
+    ).toBeVisible();
+    const links = page
+      .getByRole("navigation", { name: "比赛数据" })
+      .getByRole("link");
+    await expect(links).toHaveCount(4);
+    for (const link of await links.all()) {
+      const url = new URL((await link.getAttribute("href")) ?? "", page.url());
+      expect(url.pathname).toBe("/races/2026/japan-gp-2026");
+      expect(url.searchParams.getAll("session")).toEqual(["1", "2"]);
+    }
   }
 });
 test("closed proxies, QA routes and restrictive headers", async ({

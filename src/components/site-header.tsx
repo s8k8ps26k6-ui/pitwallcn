@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { HomeBrandLink } from "./home-brand-link";
+import { raceDataHref } from "@/lib/race-data";
 import { Icon } from "./icon";
 import s from "./site-header.module.css";
 
@@ -18,29 +19,26 @@ type Props = {
   label?: string;
   disabled?: boolean;
   eventId?: string;
+  query?: Pick<URLSearchParams, "get" | "getAll">;
 };
 
-export function SiteHeader({ label = "主导航", disabled, eventId }: Props) {
+export function SiteHeader({
+  label = "主导航",
+  disabled,
+  eventId,
+  query,
+}: Props) {
   const pathname = usePathname();
   const path = pathname.startsWith("/home-next") ? "/" : pathname;
-  const [query, setQuery] = useState<URLSearchParams>();
-  useEffect(() => {
-    const sync = () => setQuery(new URLSearchParams(location.search));
-    sync();
-    window.addEventListener("popstate", sync);
-    return () => window.removeEventListener("popstate", sync);
-  }, [path]);
   const scope =
     eventId ??
     path.match(/^\/races\/2026\/([a-z-]+-gp-2026)/)?.[1] ??
     query?.get("event") ??
     undefined;
+  const sessions = query?.getAll("session");
   function linkTo(pathname: string) {
     if (pathname === "/results")
-      return {
-        pathname,
-        query: { event: scope, session: query?.get("session") ?? undefined },
-      };
+      return raceDataHref(scope, "results", sessions);
     return pathname === "/schedule" && scope
       ? { pathname, query: { event: scope } }
       : { pathname };

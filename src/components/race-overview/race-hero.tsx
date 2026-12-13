@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { useEffect, useState } from "react";
 import { Icon } from "../icon";
+import { CircuitOutline } from "../race-shared/circuit-outline";
 import { TechnicalCircuitMap } from "../race-shared/technical-circuit-map";
 import { RaceFlag, raceCopy } from "../race-shared/race-format";
 import {
@@ -43,7 +44,8 @@ function Session({ race }: { race: UnifiedRace }) {
           " · " +
           formatLocalDateTime(
             moment.startTime,
-            getLocalCalendarEntry(race.race)?.timeZone ?? race.circuit?.timeZone,
+            getLocalCalendarEntry(race.race)?.timeZone ??
+              race.circuit?.timeZone,
             "zh-CN",
           ) +
           " 当地时间"
@@ -59,12 +61,36 @@ function Session({ race }: { race: UnifiedRace }) {
 export function RaceHero({
   race,
   phase,
+  compact,
 }: {
+  compact?: boolean;
   race: UnifiedRace;
   phase: string;
 }) {
   const [technical, setTechnical] = useState(false);
   const info = raceCopy(race.race);
+  if (compact) {
+    return (
+      <header className={s.compact}>
+        <div className={s.identity}>
+          <div className={s.edition}>
+            <RaceFlag country={race.race.country} />
+            <span>ROUND {info.round}</span>
+            <i />
+            {race.season}年{info.dates}
+          </div>
+          <h1>{info.name}</h1>
+        </div>
+        {race.circuit?.outline && (
+          <CircuitOutline
+            outline={race.circuit.outline}
+            className={s.trace}
+            title={info.circuit}
+          />
+        )}
+      </header>
+    );
+  }
   return (
     <section className={s.hero} aria-labelledby="race-title">
       <div className={s.identity}>

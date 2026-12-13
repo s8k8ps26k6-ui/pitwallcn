@@ -96,6 +96,7 @@ export async function resolveSession(query: SessionQuery, resultsOnly = false) {
     scoped: scoped || explicit,
     meetingName: target ? title(target) : selectedMeeting?.meetingName,
     sessionName: session ? translateSessionName(session.sessionName) : null,
+    failed,
     reason: invalid
       ? "无效赛事或赛段链接"
       : failed

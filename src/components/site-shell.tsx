@@ -1,10 +1,15 @@
 "use client";
 
 import { Suspense } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { NavigationMemory } from "./navigation-memory";
 import { SiteHeader } from "./site-header";
 import view from "@/components/site-shell.module.css";
+
+function PageHeader({ label }: { label: string }) {
+  const query = useSearchParams();
+  return <SiteHeader label={label} query={query} />;
+}
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -19,7 +24,11 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       <Suspense fallback={null}>
         <NavigationMemory />
       </Suspense>
-      {!scene && <SiteHeader key={path} label={label} />}
+      {!scene && (
+        <Suspense key={path} fallback={<SiteHeader label={label} />}>
+          <PageHeader label={label} />
+        </Suspense>
+      )}
       <div
         className={scene || editorial ? undefined : view.frame}
         id="main-content"

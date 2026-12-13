@@ -1,11 +1,18 @@
-import SessionRecap from "@/components/race-detail/session-recap";
+import { Suspense } from "react";
+import { RaceData } from "@/components/race-data/race-data";
+import { DataLoading } from "@/components/race-data/data-feedback";
+import { raceDataView } from "@/lib/race-data";
 import { notFound } from "next/navigation";
 import { RaceDetailView } from "@/components/race-detail/race-detail-view";
 import { getRaceByEventId } from "@/lib/atlas/race-detail";
 import { readRaceOutlook } from "@/lib/race-outlook";
 
 type RaceDetailPageProps = {
-  searchParams: Promise<{ section?: string; session?: string | string[] }>;
+  searchParams: Promise<{
+    section?: string;
+    view?: string | string[];
+    session?: string | string[];
+  }>;
   params: Promise<{ season: string; eventId: string }>;
 };
 
@@ -28,21 +35,28 @@ export default async function RaceDetailPage({
   const race = getRaceByEventId(eventId);
   if (!race) notFound();
 
-  const outlook =
-    readRaceOutlook(race.eventId, "qualifying") ??
-    readRaceOutlook(race.eventId, "fp3") ??
-    readRaceOutlook(race.eventId, "fp2") ??
-    readRaceOutlook(race.eventId, "fp1");
+  const { section, session, view } = await searchParams;
+  const data = section === "data" || section === "recap";
+  const outlook = data
+    ? null
+    : (readRaceOutlook(race.eventId, "qualifying") ??
+      readRaceOutlook(race.eventId, "fp3") ??
+      readRaceOutlook(race.eventId, "fp2") ??
+      readRaceOutlook(race.eventId, "fp1"));
 
-  const { section, session } = await searchParams;
   return (
     <RaceDetailView
       race={race}
       outlook={outlook}
-      tab={section}
-      recap={
-        section === "recap" ? (
-          <SessionRecap query={{ event: eventId, session }} />
+      tab={data ? "data" : section}
+      raceData={
+        data ? (
+          <Suspense fallback={<DataLoading />}>
+            <RaceData
+              query={{ event: race.eventId, session }}
+              view={raceDataView(view)}
+            />
+          </Suspense>
         ) : null
       }
     />

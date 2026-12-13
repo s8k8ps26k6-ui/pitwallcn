@@ -32,29 +32,6 @@ export type ResultsRow = {
   status: "完赛" | "退赛" | "未起步" | "取消成绩";
 };
 
-const fallbackDriverNames: Record<number, string> = {
-  1: "VER",
-  4: "NOR",
-  5: "BOR",
-  6: "HAD",
-  7: "DOO",
-  10: "GAS",
-  12: "ANT",
-  14: "ALO",
-  16: "LEC",
-  18: "STR",
-  22: "TSU",
-  23: "ALB",
-  27: "HUL",
-  30: "LAW",
-  31: "OCO",
-  44: "HAM",
-  55: "SAI",
-  63: "RUS",
-  81: "PIA",
-  87: "BEA"
-};
-
 function pickLastValue<T>(value?: T | T[] | null) {
   if (Array.isArray(value)) {
     const filtered = value.filter((item): item is T => item !== null && item !== undefined);
@@ -111,14 +88,14 @@ function formatTimeOrGap(result: OpenF1SessionResult) {
   if (hasNonZeroGap(gap)) return formatGap(gap);
 
   if (typeof duration === "number") return formatSeconds(duration);
-  return "领先者";
+  return "—";
 }
 
 function buildDriverInfoMap(drivers: OpenF1Driver[]) {
   const map = new Map<number, { name: string; team: string }>();
 
   for (const driver of drivers) {
-    const name = driver.name_acronym || driver.broadcast_name || driver.full_name || fallbackDriverNames[driver.driver_number] || "DRIVER";
+    const name = driver.name_acronym || driver.broadcast_name || driver.full_name || "";
     map.set(driver.driver_number, {
       name,
       team: driver.team_name || "车队暂无"
@@ -129,7 +106,7 @@ function buildDriverInfoMap(drivers: OpenF1Driver[]) {
 }
 
 function getDriverInfo(driverNumber: number, driverInfo: Map<number, { name: string; team: string }>) {
-  return driverInfo.get(driverNumber) ?? { name: fallbackDriverNames[driverNumber] ?? "DRIVER", team: "车队暂无" };
+  return driverInfo.get(driverNumber) ?? { name: "", team: "车队暂无" };
 }
 
 function getStatus(result: OpenF1SessionResult): ResultsRow["status"] {
@@ -163,7 +140,7 @@ export async function getResultsBySession(sessionKey: number) {
       return {
         position: result.position ? `P${result.position}` : "--",
         driverNumber: result.driver_number,
-        driver: `${result.driver_number} ${driver.name}`,
+        driver: `${result.driver_number} ${driver.name}`.trim(),
         driverName: driver.name,
         team: driver.team,
         timeOrGap: formatTimeOrGap(result),

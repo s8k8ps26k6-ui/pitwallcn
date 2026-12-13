@@ -1,3 +1,4 @@
+import { raceDataHref } from "@/lib/race-data";
 import Link from "next/link";
 import { getSessionLabel, type UnifiedRace } from "@/lib/atlas/race-detail";
 import { getLocalCalendarEntry } from "@/lib/atlas/events-2026";
@@ -117,21 +118,15 @@ export function WeekendSchedule({
       </div>
       <CircuitFacts entry={entry} />
       <nav className={styles.dataLinks} aria-label="赛事数据入口">
-        <Link
-          prefetch={false}
-          href={{ pathname: "/weather", query: { event: entry.eventId } }}
-        >
+        <Link prefetch={false} href={raceDataHref(entry.eventId, "weather")}>
           赛道天气
         </Link>
-        <Link
-          prefetch={false}
-          href={{ pathname: "/results", query: { event: entry.eventId } }}
-        >
+        <Link prefetch={false} href={raceDataHref(entry.eventId, "results")}>
           本站成绩
         </Link>
         <Link
           prefetch={false}
-          href={{ pathname: "/race-control", query: { event: entry.eventId } }}
+          href={raceDataHref(entry.eventId, "race-control")}
         >
           赛会控制
         </Link>

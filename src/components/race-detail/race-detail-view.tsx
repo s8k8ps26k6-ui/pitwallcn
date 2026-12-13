@@ -4,7 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFavorites } from "../race-shared/use-favorites";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { rememberNavigation } from "../navigation-memory";
 import { BackNavigation } from "../back-navigation";
 import { RaceOutlookPanel } from "../race-outlook/race-outlook-panel";
@@ -74,10 +74,10 @@ export function RaceDetailView({
   race,
   outlook,
   tab,
-  recap,
+  raceData,
 }: {
   tab?: string;
-  recap: ReactNode;
+  raceData: ReactNode;
   race: UnifiedRace;
   outlook: RaceOutlookReport | null;
 }) {
@@ -86,16 +86,21 @@ export function RaceDetailView({
   const section =
     typeof tab === "string" && Object.hasOwn(sections, tab)
       ? (tab as Section)
-      : recap
-        ? "data"
-        : "overview";
+      : "overview";
   const path = `/races/2026/${race.eventId}` as const;
+  const lastData = useRef<Route | null>(null);
   function setSection(next: Section) {
-    if (next === section && !recap) return;
+    if (next === section) return;
+    if (section === "data")
+      lastData.current = (path + window.location.search) as Route;
     const href =
-      next === "overview" ? path : (`${path}?section=${next}` as const);
+      next === "data" && lastData.current
+        ? lastData.current
+        : next === "overview"
+          ? path
+          : (`${path}?section=${next}` as const);
     rememberNavigation(href);
-    router.push(href, { scroll: false });
+    router.push(href, { scroll: next === "data" || section === "data" });
   }
   const info = raceCopy(race.race);
   const zone =
@@ -118,6 +123,7 @@ export function RaceDetailView({
         fallbackLabel={section === "overview" ? "返回赛事地球" : "返回赛事概览"}
       />
       <RaceHero
+        compact={section === "data" || section === "sessions"}
         race={race}
         phase={
           ended
@@ -127,23 +133,6 @@ export function RaceDetailView({
               : "赛站档案"
         }
       />
-      <div className={s.saved}>
-        <button
-          aria-pressed={hasEvent(race)}
-          onClick={() => toggle(race, "event")}
-        >
-          {hasEvent(race) ? "★ 已收藏赛事" : "☆ 收藏赛事"}
-        </button>
-        <button
-          aria-pressed={hasCircuit(race)}
-          onClick={() => toggle(race, "circuit")}
-        >
-          {hasCircuit(race) ? "★ 已收藏赛道" : "☆ 收藏赛道"}
-        </button>
-        <Link href={{ pathname: "/", query: { station: race.race.id } }}>
-          地球定位 ↗
-        </Link>
-      </div>
       <nav className={s.tabs} aria-label="比赛站详情分区">
         {(Object.keys(sections) as Section[]).map((key) => (
           <button
@@ -156,7 +145,10 @@ export function RaceDetailView({
           </button>
         ))}
       </nav>
-      <section className={s.content} aria-label={sections[section]}>
+      <section
+        className={section === "data" ? s.data : s.content}
+        aria-label={sections[section]}
+      >
         {section === "overview" && (
           <>
             <dl className={s.metrics}>
@@ -184,7 +176,7 @@ export function RaceDetailView({
                 <h2>{ended ? "本站复盘" : "本站数据"}</h2>
                 <p>
                   {ended
-                    ? "查看各赛段成绩、圈速与赛控记录。"
+                    ? "查看成绩、赛控、圈速与天气。"
                     : "赛段开始后，按数据源实际更新展示。"}
                 </p>
                 <button onClick={() => setSection("data")}>
@@ -211,39 +203,27 @@ export function RaceDetailView({
             </p>
           </article>
         )}
-        {section === "data" && (
-          <>
-            <nav className={s.modules} aria-label="比赛数据">
-              {ended && (
-                <Link
-                  prefetch={false}
-                  href={{ pathname: path, query: { section: "recap" } }}
-                  scroll={false}
-                >
-                  单站复盘 ↗
-                </Link>
-              )}
-              {(
-                [
-                  ["/results", "比赛结果"],
-                  ["/race-control", "赛会控制"],
-                  ["/lap-analysis", "圈速分析"],
-                  ["/weather", "赛道天气"],
-                ] as const
-              ).map(([pathname, label]) => (
-                <Link
-                  key={pathname}
-                  prefetch={false}
-                  href={{ pathname, query: { event: race.eventId } }}
-                >
-                  {label} ↗
-                </Link>
-              ))}
-            </nav>
-            {recap}
-          </>
-        )}
+        {section === "data" && raceData}
       </section>
+      {(section === "overview" || section === "track") && (
+        <div className={s.saved}>
+          <button
+            aria-pressed={hasEvent(race)}
+            onClick={() => toggle(race, "event")}
+          >
+            {hasEvent(race) ? "★ 已收藏赛事" : "☆ 收藏赛事"}
+          </button>
+          <button
+            aria-pressed={hasCircuit(race)}
+            onClick={() => toggle(race, "circuit")}
+          >
+            {hasCircuit(race) ? "★ 已收藏赛道" : "☆ 收藏赛道"}
+          </button>
+          <Link href={{ pathname: "/", query: { station: race.race.id } }}>
+            地球定位 ↗
+          </Link>
+        </div>
+      )}
     </main>
   );
 }
