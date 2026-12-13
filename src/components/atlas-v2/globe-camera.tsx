@@ -26,6 +26,8 @@ function mobileFieldOfView(width: number, height: number) {
 
 // Keep text at native CSS size. Only its position follows the projected point.
 export function AtlasControls({
+  onOrbit,
+  onEuropeCloseUp,
   viewMode,
   navigationVersion,
   hoveredTargetId,
@@ -36,6 +38,8 @@ export function AtlasControls({
   reducedMotion,
   compact,
 }: {
+  onOrbit: (navigationVersion: number) => void;
+  onEuropeCloseUp: (expanded: boolean) => void;
   viewMode: AtlasViewMode;
   navigationVersion: number;
   hoveredTargetId: string | null;
@@ -49,6 +53,8 @@ export function AtlasControls({
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
   const interactingRef = useRef(false);
+  const orbitVersion = useRef<number | null>(null);
+  const europeCloseUp = useRef(false);
   const autoRotateSpeedRef = useRef(0);
   const idleCooldownRef = useRef(0);
   const flightRef = useRef<{
@@ -264,6 +270,23 @@ export function AtlasControls({
         hoverDistanceTargetRef.current = null;
       }
     }
+
+    // Wait for the close-up flight to finish before revealing any individual
+    // circuits. Recheck the real camera on interruption, zoom and rotation.
+    // Wider exit thresholds keep pinch gestures from flickering at the edge.
+    const europeView = viewMode === "europe-focus" || europeanStation;
+    if (!europeView && !europeCloseUp.current) return;
+    const distance = camera.position.length();
+    const facing = camera.position.dot(europeNormal) / distance;
+    const near =
+      europeView &&
+      (europeCloseUp.current
+        ? distance < 3.85 && facing > 0.88
+        : !flightRef.current && distance < 3.4 && facing > 0.96);
+    if (near !== europeCloseUp.current) {
+      europeCloseUp.current = near;
+      onEuropeCloseUp(near);
+    }
   }, -2);
 
   return (
@@ -279,6 +302,14 @@ export function AtlasControls({
       maxDistance={modeRange.max}
       minPolarAngle={0.12}
       maxPolarAngle={Math.PI - 0.12}
+      onChange={() => {
+        // Observe actual user-driven movement, even when the pointer leaves
+        // the canvas or crosses a label during a drag.
+        if (interactingRef.current && orbitVersion.current !== navigationVersion) {
+          orbitVersion.current = navigationVersion;
+          onOrbit(navigationVersion);
+        }
+      }}
       onStart={() => {
         interactingRef.current = true;
         flightRef.current = null;

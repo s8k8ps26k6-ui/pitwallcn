@@ -200,7 +200,7 @@ export function GlobeHomepage() {
           aria-describedby="home-globe-help"
         >
           <span id="home-globe-help" className={styles.srOnly}>
-            拖动旋转地球，双指或滚轮缩放。点选地图上的赛站或通过 ROUND 切换赛事。
+            拖动旋转地球，双指或滚轮缩放。点选欧洲或地图上的 Europe 放大后选站，也可通过 ROUND 直接切换赛事。
           </span>
           {webgl === "blocked" && fallback}
           {now && webgl === "supported" && (
@@ -248,7 +248,7 @@ export function GlobeHomepage() {
               </button>
               <button
                 aria-pressed={mode === "europe-focus"}
-                onClick={() => navigate("europe-focus")}
+                onClick={() => select(EUROPE_ENTRY_ID)}
               >
                 欧洲
               </button>

@@ -489,7 +489,6 @@ function RaceNode({
   stations,
   state,
   compact,
-  revealDelay = 0,
   reducedMotion,
   onSelect,
 }: {
@@ -497,7 +496,6 @@ function RaceNode({
   stations: readonly StationAnchor[];
   state: NodeState;
   compact: boolean;
-  revealDelay?: number;
   reducedMotion: boolean;
   onSelect: (raceId: string) => void;
 }) {
@@ -507,9 +505,6 @@ function RaceNode({
   const coreMaterialRef = useRef<THREE.MeshStandardMaterial>(null);
   const energyRef = useRef(0);
   const visibilityRef = useRef(0);
-  const revealElapsedRef = useRef(
-    revealDelay > 0 ? 0 : Number.POSITIVE_INFINITY,
-  );
   const { camera, size } = useThree();
   const cameraDirection = useMemo(() => new THREE.Vector3(), []);
   const projected = useMemo(() => new THREE.Vector3(), []);
@@ -524,16 +519,7 @@ function RaceNode({
     [anchor.normal],
   );
 
-  useEffect(() => {
-    revealElapsedRef.current =
-      revealDelay > 0 ? 0 : Number.POSITIVE_INFINITY;
-    visibilityRef.current = 0;
-  }, [revealDelay]);
-
   useFrame(({ clock }, delta) => {
-    if (revealElapsedRef.current !== Number.POSITIVE_INFINITY) {
-      revealElapsedRef.current += delta;
-    }
     cameraDirection.copy(camera.position).normalize();
     const surfaceVisible = isSurfacePointVisible(
       anchor.normal.dot(cameraDirection),
@@ -546,9 +532,7 @@ function RaceNode({
       projected,
       getProjectedSafePadding(size, compact),
     );
-    const revealReady = revealElapsedRef.current >= revealDelay;
-    const visibilityTarget =
-      revealReady && surfaceVisible && screenVisible ? 1 : 0;
+    const visibilityTarget = surfaceVisible && screenVisible ? 1 : 0;
     visibilityRef.current = THREE.MathUtils.damp(
       visibilityRef.current,
       visibilityTarget,
@@ -1357,46 +1341,55 @@ function AtlasScene({
     viewMode === "europe-focus" ||
     (viewMode === "station-focus" &&
       selectedRace?.region === EUROPE_REGION);
-  // The region replaces the station at world scale. Render and hit testing
-  // must agree, otherwise an invisible Europe target still captures taps.
+  // A manual orbit opens map browsing without changing the race in the
+  // panel. A new navigation restores its own camera and marker scope.
+  const [orbitVersion, setOrbitVersion] = useState<number | null>(null);
+  const browsing = orbitVersion === navigationVersion;
   const europeOverview =
     viewMode === "global" && (selectedRace ?? currentRace).region === EUROPE_REGION;
-  const currentFocusAnchor = anchorMap.get(currentRace.id) ?? null;
+
+  const [nearEurope, setNearEurope] = useState(false);
+  const expanded = isEuropeContext && nearEurope;
+  const showEuropeEntry =
+    !expanded && (europeOverview || isEuropeContext || browsing);
+  const regionOnly = !browsing && (europeOverview || viewMode === "europe-focus");
   const solarDirection = useAtlasSolarDirection(renderSettings, autoFocusVersion);
-  const activeFocusAnchor = europeOverview ? europeEntry : selectedRace
-    ? anchorMap.get(selectedRace.id) ?? null
-    : hoveredTargetId === EUROPE_ENTRY_ID
-      ? europeEntry
-      : hoveredRace
-        ? anchorMap.get(hoveredRace.id) ?? null
-        : currentFocusAnchor;
-  const focusLevel = selectedRace
-    ? "selected"
-    : hoveredTargetId || hoveredRace
-      ? "hovered"
-      : currentFocusAnchor
-        ? "current"
-      : null;
+  const focusRegion =
+    showEuropeEntry &&
+    (europeOverview || isEuropeContext || hoveredTargetId === EUROPE_ENTRY_ID);
+  const focusRace = selectedRace ?? hoveredRace ?? currentRace;
+  const activeFocusAnchor = focusRegion
+    ? europeEntry
+    : regionOnly && focusRace.region !== EUROPE_REGION
+      ? null
+      : anchorMap.get(focusRace.id) ?? null;
+  const focusLevel = !activeFocusAnchor
+    ? null
+    : selectedRace
+      ? "selected"
+      : hoveredTargetId || hoveredRace
+        ? "hovered"
+        : "current";
 
   useEffect(() => {
     onSceneReady();
   }, [onSceneReady]);
-  // Share one set of pins between rendering and picking. In station view
-  // the user can rotate to any circuit without leaving the current focus.
+  // A grouped region and its individual pins must never both render or
+  // receive input. All other stations stay directly selectable while rotating.
   const visibleStations = useMemo(() => {
-    if (europeOverview) return [];
-    if (viewMode === "europe-focus") return europeAnchors;
-    if (viewMode === "station-focus") return stationAnchors;
+    if (regionOnly) return expanded ? europeAnchors : [];
+    if (expanded) return stationAnchors;
     return stationAnchors.filter((anchor) => anchor.race.region !== EUROPE_REGION);
-  }, [europeOverview, viewMode, europeAnchors, stationAnchors]);
+  }, [regionOnly, expanded, europeAnchors, stationAnchors]);
   const interactiveTargets = useMemo<InteractiveTarget[]>(() => {
-    if (europeOverview) return [europeEntry];
-    return visibleStations.map((anchor) => ({
+    const targets = visibleStations.map((anchor) => ({
       id: anchor.race.id,
       normal: anchor.normal,
       position: anchor.position,
     }));
-  }, [europeOverview, europeEntry, visibleStations]);
+    if (showEuropeEntry) targets.push(europeEntry);
+    return targets;
+  }, [showEuropeEntry, europeEntry, visibleStations]);
 
   return (
     <>
@@ -1412,12 +1405,12 @@ function AtlasScene({
         focusLevel={focusLevel === "selected" ? 0.58 : focusLevel ? 0.32 : 0}
         reducedMotion={reducedMotion}
         compact={compact}
-        highDetail={isEuropeContext && !performanceMode}
+        highDetail={expanded && !performanceMode}
         sunDirection={solarDirection}
         debugDayTexture={renderSettings.dayTextureDebug}
         renderSettings={renderSettings}
       />
-      <EuropePlate active={isEuropeContext} reducedMotion={reducedMotion} />
+      <EuropePlate active={expanded} reducedMotion={reducedMotion} />
       {visibleStations.map((anchor) => {
         const { race } = anchor;
         const hovered = hoveredTargetId === race.id;
@@ -1437,17 +1430,12 @@ function AtlasScene({
             stations={visibleStations}
             state={nodeState}
             compact={compact}
-            revealDelay={
-              viewMode === "europe-focus" && race.region === EUROPE_REGION
-                ? 0.34 + (race.round % 3) * 0.04
-                : 0
-            }
             reducedMotion={reducedMotion}
             onSelect={onSelectTarget}
           />
         );
       })}
-      {europeOverview && <EuropeEntryNode
+      {showEuropeEntry && <EuropeEntryNode
         normal={europeEntry.normal}
         position={europeEntry.position}
         hovered={hoveredTargetId === EUROPE_ENTRY_ID}
@@ -1462,12 +1450,14 @@ function AtlasScene({
       />
       <GlobePicking
         targets={interactiveTargets}
-        resetKey={`${viewMode}:${navigationVersion}`}
+        resetKey={`${viewMode}:${navigationVersion}:${expanded}`}
         compact={compact}
         onHoverTarget={onHoverTarget}
         onSelectTarget={onSelectTarget}
       />
       <AtlasControls
+        onOrbit={setOrbitVersion}
+        onEuropeCloseUp={setNearEurope}
         viewMode={viewMode}
         navigationVersion={navigationVersion}
         hoveredTargetId={hoveredTargetId}

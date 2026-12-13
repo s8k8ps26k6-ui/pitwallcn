@@ -28,9 +28,9 @@ test("ROUND switches across regions without an intermediate world view", async (
   await expectStation(page, "canada");
 });
 
-for (const stations of [
-  ["abu-dhabi", "azerbaijan"],
-  ["hungary", "austria"],
+for (const { stations, viaEurope } of [
+  { stations: ["abu-dhabi", "azerbaijan"], viaEurope: false },
+  { stations: ["hungary", "austria"], viaEurope: true },
 ]) {
   test(`mouse selects ${stations.join(" then ")} from Baku without leaving focus`, async ({
     page,
@@ -51,6 +51,21 @@ for (const stations of [
     );
     const canvas = page.locator("canvas");
     const original = await canvas.elementHandle();
+    await expect(page.locator('[data-atlas-region="EUROPE"]')).toHaveCount(0);
+    if (viaEurope) {
+      await page.getByRole("button", { name: "欧洲", exact: true }).click();
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-view",
+        "europe-focus",
+      );
+      await expect(page.locator("main")).toHaveAttribute(
+        "data-selected-event",
+        "azerbaijan",
+      );
+      await expect(
+        page.locator('[data-atlas-target="europe-season"]'),
+      ).toHaveCount(0);
+    }
     for (const id of stations) {
       await expect(pin(id)).toHaveAttribute("data-atlas-visible", "true");
       await expect(pin(id).locator("button")).toHaveCSS(
@@ -67,11 +82,96 @@ for (const stations of [
   });
 }
 
+test("dragging the globe exposes one Europe entry which expands and regroups with zoom", async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name === "mobile-chromium",
+    "Fallback project disables WebGL",
+  );
+  await page.setViewportSize({ width: 960, height: 680 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?station=azerbaijan&view=global");
+  const canvas = page.locator("canvas");
+  const home = page.locator("main");
+  const europe = page.locator('[data-atlas-target="europe-season"]');
+  const stations = page.locator('[data-atlas-region="EUROPE"]');
+  await expect(
+    page.locator('[data-atlas-station-label="azerbaijan"]'),
+  ).toHaveAttribute("data-atlas-visible", "true", { timeout: 30000 });
+  await expect(stations).toHaveCount(0);
+  await expect(europe).toHaveCount(0);
+  const box = (await canvas.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y + 80);
+  await page.mouse.down();
+  await page.mouse.move(x + 88, y + 80, { steps: 4 });
+  await page.mouse.up();
+  await expect(europe).toHaveCount(1);
+  await expect(europe).toBeVisible();
+  await expect(stations).toHaveCount(0);
+  await europe.click();
+  await expect(home).toHaveAttribute("data-view", "europe-focus");
+  await expect(home).toHaveAttribute("data-selected-event", "azerbaijan");
+  await expect(europe).toHaveCount(0);
+  await expect(
+    page.locator('[data-atlas-station-label="italy"]'),
+  ).toHaveAttribute("data-atlas-visible", "true");
+  await page.mouse.move(x + 135, y + 110);
+  for (let i = 0; i < 9; i++) await page.mouse.wheel(0, 120);
+  await expect(europe).toBeVisible();
+  await expect(stations).toHaveCount(0);
+  await expect(home).toHaveAttribute("data-selected-event", "azerbaijan");
+});
+
 test.describe("touch on the WebGL globe", () => {
   test.use({
     viewport: { width: 393, height: 844 },
     hasTouch: true,
     isMobile: true,
+  });
+
+  test("the Europe control zooms in before tapping a circuit on the mobile map", async ({
+    page,
+  }, info) => {
+    test.skip(
+      info.project.name === "mobile-chromium",
+      "Fallback project disables WebGL",
+    );
+    await page.goto("/?station=japan&view=station-focus");
+    await expect(
+      page.locator('[data-atlas-station-label="japan"]'),
+    ).toHaveAttribute("data-atlas-visible", "true", { timeout: 30000 });
+    const canvas = page.locator("canvas");
+    const original = await canvas.elementHandle();
+    await page.getByRole("button", { name: "欧洲", exact: true }).tap();
+    await expect(page.locator("main")).toHaveAttribute(
+      "data-view",
+      "europe-focus",
+    );
+    await expect(page.locator("main")).toHaveAttribute(
+      "data-selected-event",
+      "japan",
+    );
+    await expect(page).toHaveURL(/station=japan&view=europe-focus$/);
+    await expect(
+      page.locator('[data-atlas-target="europe-season"]'),
+    ).toHaveCount(0);
+    // At the European close-up, Monaco projects just below the center.
+    const box = (await canvas.boundingBox())!;
+    await page.touchscreen.tap(
+      box.x + box.width / 2 + 9,
+      box.y + box.height / 2 + 44,
+    );
+    await expectStation(page, "monaco");
+    await expect(page.getByTestId("race-sheet")).toHaveAttribute(
+      "data-stop",
+      "collapsed",
+    );
+    expect(
+      await canvas.evaluate((node, first) => node === first, original),
+    ).toBe(true);
   });
 
   test("tap adjacent pins in succession while the sheet stays collapsed", async ({
