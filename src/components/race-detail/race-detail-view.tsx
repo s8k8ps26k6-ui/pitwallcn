@@ -1,4 +1,5 @@
 "use client";
+import { RacePrediction } from "./race-prediction";
 
 import type { Route } from "next";
 import Link from "next/link";
@@ -71,12 +72,14 @@ function SessionTimeline({ race, zone }: { race: UnifiedRace; zone?: string }) {
 }
 
 export function RaceDetailView({
+  predictionEnabled,
   race,
   outlook,
   tab,
   raceData,
 }: {
   tab?: string;
+  predictionEnabled?: boolean;
   raceData: ReactNode;
   race: UnifiedRace;
   outlook: RaceOutlookReport | null;
@@ -161,6 +164,14 @@ export function RaceDetailView({
                 </div>
               ))}
             </dl>
+            {predictionEnabled && (
+              <RacePrediction
+                key={race.eventId}
+                event={race.eventId}
+                ended={ended}
+                weekend={race.race.startDate}
+              />
+            )}
             <div className={s.summary}>
               <article>
                 <h2>{info.circuit}</h2>
