@@ -5,13 +5,12 @@ const labels = ["FP1", "FP2", "FP3", "排位赛"];
 const messages: Record<string, string> = {
   absent: "本站无此赛段",
   missing: "暂无预测",
-  future: "尚未到预测时间",
   expired: "预测窗口已结束，未生成预测",
-  collecting: "数据采集中",
   insufficient: "数据不足",
   abstained: "本站此阶段已弃报",
   error: "数据源暂时异常",
   frozen: "已冻结",
+  replay: "回放结果",
 };
 const percent = (n: number) => (n * 100).toFixed(1) + "%";
 function Chance({ value }: { value: number }) {
@@ -95,7 +94,8 @@ export function RacePrediction({
       <header>
         <h2>正赛预测</h2>
         <small>
-          {view?.synthetic ? "合成测试数据" : "仅供私有研究"} · v0.4
+          {view?.replay ? "历史回放 · 仅供研究" : "仅供私有研究"}
+          {active?.rows && " · v0.4"}
         </small>
       </header>
       <div className={s.tabs}>
@@ -173,7 +173,7 @@ export function RacePrediction({
                     <strong>{row.rank}</strong>
                     <span style={{ borderColor: row.color }}>
                       {row.name}
-                      <small>{row.team}</small>
+                      <small>{row.team ?? "—"}</small>
                     </span>
                     <Chance value={row.win} />
                     <Chance value={row.podium} />

@@ -11,7 +11,6 @@ type Driver = {
   podium_probability: number;
   rank_probabilities?: number[];
 };
-type Entry = { name: string; team: string; color: string };
 type Snapshot = {
   reader_version: string;
   stage: string;
@@ -23,35 +22,6 @@ type Snapshot = {
   race_start_at: string;
   status: string;
   drivers: Driver[];
-};
-type Window = {
-  opens: string;
-  closes: string;
-  status:
-    | "frozen"
-    | "collecting"
-    | "abstained"
-    | "insufficient"
-    | "expired"
-    | "error"
-    | "missing";
-  frozen_at?: string;
-  forecast?: Snapshot;
-};
-export type Delivery = {
-  version: 1;
-  event_id: string;
-  race_start_at: string;
-  model: "v0.4";
-  publication_status: "research_only";
-  roster: Record<string, Entry>;
-  windows: Partial<Record<(typeof stages)[number], Window>>;
-  classification?: {
-    event_id: string;
-    official: boolean;
-    published_at: string;
-    positions: Record<string, number>;
-  };
 };
 function check(ok: unknown): asserts ok {
   if (!ok) throw Error("Invalid prediction");
@@ -74,155 +44,159 @@ function sum(values: number[], target: number) {
     Math.abs(values.reduce((a, b) => a + probability(b), 0) - target) < 0.0001,
   );
 }
-export function predictionView(
-  input: Delivery,
-  event: string,
-  start: string,
-  now: number,
-  synthetic: boolean,
-  sprint: boolean,
+
+type LedgerRecord = {
+  default: string;
+  publication_status: string;
+  simulation: boolean;
+  session_key: number;
+  frozen_at: string;
+  models: Record<string, Snapshot & { schema_version: string }>;
+};
+export type EventContext = {
+  meeting: number;
+  eventId: string;
+  start: string;
+  now: number;
+  replay: boolean;
+};
+export type Classification = Map<
+  string,
+  { team: string; color?: string; actual?: number }
+>;
+
+// A replay is a trusted v0.4 reader export with OpenF1 driver codes.
+// Never infer a replay from the clock or fall back to the challenger.
+export function readStage(
+  input: unknown,
+  stage: (typeof stages)[number],
+  ctx: EventContext,
+  sessionKey?: number,
 ) {
-  const race = time(start);
+  const record = input as LedgerRecord;
+  if (!ctx.replay) {
+    check(
+      record.default === "v0.4" &&
+        record.simulation === false &&
+        record.publication_status === "research_only" &&
+        Number.isSafeInteger(record.session_key) &&
+        record.session_key > 0 &&
+        (sessionKey === undefined || record.session_key === sessionKey),
+    );
+  }
+  const f = ctx.replay ? (input as Snapshot) : record.models["v0.4"];
+  const start = time(ctx.start),
+    cutoff = time(f.as_of),
+    generated = time(f.generated_at);
   check(
-    input.version === 1 &&
-      input.event_id === event &&
-      time(input.race_start_at) === race &&
-      input.model === "v0.4" &&
-      input.publication_status === "research_only",
+    f.reader_version === "1.0" &&
+      f.publication_status === "research_only" &&
+      f.data_kind === (ctx.replay ? "historical" : "current") &&
+      (f.event_id === "openf1:" + ctx.meeting ||
+        (ctx.replay && f.event_id === ctx.eventId)) &&
+      f.stage === stage &&
+      time(f.race_start_at) === start &&
+      cutoff >= start - 7 * 86400000 &&
+      cutoff < start &&
+      cutoff <= generated &&
+      generated <= ctx.now,
   );
-  check(Object.keys(input.windows).every((k) => stages.some((s) => s === k)));
-  const ids = Object.keys(input.roster);
-  for (const id of ids) {
-    const d = input.roster[id];
+  if (!ctx.replay) {
+    const frozen = time(record.frozen_at);
     check(
-      /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,99}$/.test(id) &&
-        typeof d.name === "string" &&
-        typeof d.team === "string" &&
-        d.name.trim() &&
-        d.team.trim() &&
-        typeof d.color === "string" &&
-        /^#[0-9a-f]{6}$/i.test(d.color),
+      record.models["v0.4"].schema_version === "0.2.0" &&
+        generated <= frozen &&
+        frozen < start &&
+        frozen <= ctx.now &&
+        f.status === "available",
     );
   }
-  const results = input.classification;
-  if (results) {
-    const ranks = Object.values(results.positions);
+  const drivers = f.drivers;
+  check(Array.isArray(drivers));
+  if (f.status === "insufficient_data" && !drivers.length)
+    return { state: "insufficient", generated };
+  check(
+    f.status === "available" &&
+      drivers.length >= 2 &&
+      new Set(drivers.map((d) => d.driver_id)).size === drivers.length,
+  );
+  sum(
+    drivers.map((d) => d.win_probability),
+    1,
+  );
+  sum(
+    drivers.map((d) => d.podium_probability),
+    Math.min(3, drivers.length),
+  );
+  const distributed = drivers[0].rank_probabilities !== undefined;
+  check(ctx.replay || distributed);
+  const rows = drivers.map((d, j) => {
+    const id = d.driver_id,
+      dist = d.rank_probabilities;
     check(
-      results.event_id === event &&
-        results.official === true &&
-        race < time(results.published_at) &&
-        time(results.published_at) <= now &&
-        ranks.length > 0 &&
-        new Set(ranks).size === ranks.length,
+      typeof id === "string" &&
+        /^[A-Z]{3}$/.test(id) &&
+        d.predicted_rank === j + 1 &&
+        d.win_probability <= d.podium_probability &&
+        (!j || drivers[j - 1].win_probability >= d.win_probability),
     );
-    for (const [id, n] of Object.entries(results.positions))
-      check(
-        ids.includes(id) && Number.isInteger(n) && n > 0 && n <= ids.length,
-      );
-  }
-  let previous = race - 7 * 86400000;
+    check((dist !== undefined) === distributed);
+    if (dist !== undefined) {
+      check(Array.isArray(dist) && dist.length === drivers.length);
+      sum(dist, 1);
+    }
+    return {
+      id,
+      rank: d.predicted_rank,
+      win: d.win_probability,
+      podium: d.podium_probability,
+      dist,
+    };
+  });
+  if (distributed)
+    drivers.forEach((_, i) =>
+      sum(
+        drivers.map((d) => d.rank_probabilities![i]),
+        1,
+      ),
+    );
+  return { state: ctx.replay ? "replay" : "frozen", generated, rows };
+}
+
+export function predictionView(
+  history: (
+    | ReturnType<typeof readStage>
+    | { state: string; rows?: undefined; generated?: undefined }
+  )[],
+  ctx: EventContext,
+  classification: Classification,
+) {
   let latest = -1,
     current = -1;
-  const history = stages.map((stage, i) => {
-    const w = input.windows[stage];
-    if (sprint && (i === 1 || i === 2)) {
-      check(!w);
-      return { state: "absent" };
-    }
-    if (!w) return { state: "missing" };
-    const open = time(w.opens),
-      close = time(w.closes);
-    check(previous <= open && open < close && close <= race);
-    previous = close;
-    if (open > now) return { state: "future" };
-    current = i;
-    const f = w.forecast;
-    if (!f) {
-      check(
-        [
-          "collecting",
-          "abstained",
-          "insufficient",
-          "expired",
-          "error",
-          "missing",
-        ].includes(w.status),
-      );
-      return {
-        state: w.status === "collecting" && now >= close ? "expired" : w.status,
-      };
-    }
-    check(
-      w.status === "frozen" &&
-        f.reader_version === "1.0" &&
-        f.event_id === event &&
-        f.stage === stage &&
-        f.status === "available" &&
-        f.publication_status === "research_only" &&
-        f.data_kind === (synthetic ? "synthetic" : "current") &&
-        time(f.race_start_at) === race &&
-        w.frozen_at,
-    );
-    const generated = time(f.generated_at),
-      frozen = time(w.frozen_at);
-    check(
-      open <= time(f.as_of) &&
-        time(f.as_of) <= generated &&
-        generated <= frozen &&
-        frozen < close &&
-        frozen <= now,
-    );
-    const drivers = f.drivers;
-    check(
-      Array.isArray(drivers) &&
-        ids.length >= 3 &&
-        drivers.length === ids.length &&
-        new Set(drivers.map((d) => d.driver_id)).size === ids.length,
-    );
-    sum(
-      drivers.map((d) => d.win_probability),
-      1,
-    );
-    sum(
-      drivers.map((d) => d.podium_probability),
-      3,
-    );
-    latest = i;
-    const rows = drivers.map((d, j) => {
-      const id = d.driver_id,
-        dist = d.rank_probabilities;
-      check(
-        ids.includes(id) &&
-          d.predicted_rank === j + 1 &&
-          d.win_probability <= d.podium_probability &&
-          (!j || drivers[j - 1].win_probability >= d.win_probability),
-      );
-      if (dist !== undefined) {
-        check(Array.isArray(dist) && dist.length === ids.length);
-        sum(dist, 1);
-      }
-      const { name, team, color } = input.roster[id];
-      return {
-        id,
-        name,
-        team,
-        color,
-        rank: j + 1,
-        win: d.win_probability,
-        podium: d.podium_probability,
-        dist,
-        actual: results?.positions[id],
-      };
-    });
-    return { state: "frozen", generated, rows };
+  const result = history.map((entry, i) => {
+    if (entry.state !== "missing" && entry.state !== "absent") current = i;
+    if (entry.rows) latest = i;
+    return {
+      ...entry,
+      rows: entry.rows?.map((row) => {
+        const driver = classification.get(row.id);
+        return {
+          ...row,
+          name: row.id,
+          team: driver?.team,
+          color: driver?.color,
+          actual: driver?.actual,
+        };
+      }),
+    };
   });
   return {
-    history,
+    history: result,
     latest,
     current,
-    synthetic,
-    finished: !!results,
-    started: now >= race,
+    replay: ctx.replay,
+    started: time(ctx.start) <= ctx.now,
+    finished: result.some((s) => s.rows?.some((r) => r.actual !== undefined)),
   };
 }
 export type Prediction = ReturnType<typeof predictionView>;
