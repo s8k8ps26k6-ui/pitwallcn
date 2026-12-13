@@ -1,6 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { join, isAbsolute } from "node:path";
-import { privatePreview } from "@/lib/prediction-access";
+import {
+  canViewPrediction,
+  predictionDeployment,
+} from "@/lib/prediction-access";
+import { githubArchive, localArchive } from "@/lib/prediction-archive";
 import {
   predictionView,
   readStage,
@@ -17,15 +19,6 @@ import { fetchOpenF1 } from "@/lib/openf1-client";
 import { getResultsBySession } from "@/lib/results-service";
 
 export const dynamic = "force-dynamic";
-async function optional(path: string) {
-  try {
-    return JSON.parse(await readFile(path, "utf8"));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw error;
-  }
-}
-
 // evaluation.json contains aggregate scores only. Join the site's Race
 // classification by event-scoped driver code, never by predicted position.
 async function classification(
@@ -88,7 +81,7 @@ async function classification(
 export async function GET(request: Request) {
   const headers = { "Cache-Control": "private, no-store" };
   const event = new URL(request.url).searchParams.get("event") ?? "";
-  if (!privatePreview(request.headers))
+  if (!canViewPrediction(request.headers))
     return new Response(null, { status: 404, headers });
   const race = getRaceByEventId(event),
     source = eventSource(event);
@@ -96,10 +89,9 @@ export async function GET(request: Request) {
   if (!race || !source || !start || race.race.status === "cancelled")
     return new Response(null, { status: 404, headers });
   try {
-    const dir = process.env.PREDICTION_DIR,
-      mode = process.env.PREDICTION_MODE;
-    if (!dir || !isAbsolute(dir) || (mode !== "ledger" && mode !== "replay"))
-      throw Error();
+    const local = predictionDeployment() === "local";
+    const mode = local ? process.env.PREDICTION_MODE : "ledger";
+    if (mode !== "ledger" && mode !== "replay") throw Error();
     const ctx = {
       meeting: source.meetingKey,
       eventId: event,
@@ -107,17 +99,16 @@ export async function GET(request: Request) {
       now: Date.now(),
       replay: mode === "replay",
     };
-    const year = join(dir, String(source.year)),
-      meeting = String(ctx.meeting);
-    const state = ctx.replay
-      ? undefined
-      : await optional(join(year, "state.json"));
+    const meeting = String(ctx.meeting);
+    const { state, read } = local
+      ? await localArchive(source.year, ctx.meeting, ctx.replay)
+      : await githubArchive(source.year, ctx.meeting);
     const history = await Promise.all(
       stages.map(async (stage, i) => {
         if (race.race.isSprint && (i === 1 || i === 2))
           return { state: "absent" };
         try {
-          const file = await optional(join(year, meeting, stage + ".json"));
+          const file = await read(stage);
           const status = state?.[meeting + "/" + stage]?.status;
           if (status === "frozen_schedule_changed") return { state: "error" };
           if (file === undefined)

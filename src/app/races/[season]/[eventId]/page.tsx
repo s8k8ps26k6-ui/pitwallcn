@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { privatePreview } from "@/lib/prediction-access";
+import { canViewPrediction } from "@/lib/prediction-access";
 import { Suspense } from "react";
 import { RaceData } from "@/components/race-data/race-data";
 import { DataLoading } from "@/components/race-data/data-feedback";
@@ -48,7 +48,7 @@ export default async function RaceDetailPage({
 
   return (
     <RaceDetailView
-      predictionEnabled={privatePreview(await headers())}
+      predictionEnabled={canViewPrediction(await headers())}
       race={race}
       outlook={outlook}
       tab={data ? "data" : section}
