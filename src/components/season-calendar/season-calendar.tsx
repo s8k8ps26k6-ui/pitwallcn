@@ -175,7 +175,7 @@ export function SeasonCalendar({ races, currentEventId, phase }: Props) {
       </div>
       <footer>
         <span>{visible.length} 站</span>
-        <a href="#main-content">
+        <a href="#top">
           回到顶部
           <Icon name="up" size={16} />
         </a>
