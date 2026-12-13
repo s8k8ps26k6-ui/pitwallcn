@@ -5,8 +5,6 @@ export const OPENF1_ENDPOINTS = [
   "drivers",
   "laps",
   "stints",
-  "position",
-  "intervals",
   "weather",
 ] as const;
 
