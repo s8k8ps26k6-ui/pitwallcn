@@ -25,12 +25,83 @@ test("home-next current event is directly reachable and selection updates its da
     await page.getByRole("button", { name: "返回地球", exact: true }).click();
   await page.getByRole("button", { name: "当前比赛周", exact: true }).click();
   await expect(home).toHaveAttribute("data-selected-event", "sao-paulo");
-  if (info.project.name === "mobile-chromium")
-    await expect(page.getByTestId("race-sheet")).toHaveAttribute(
-      "data-stop",
-      "expanded",
-    );
+  await expect(home).toHaveAttribute("data-view", "global");
+  await expect(page.getByTestId("race-sheet")).toHaveAttribute(
+    "data-stop",
+    "collapsed",
+  );
+  await expect(
+    page.getByRole("button", { name: "周末赛程", exact: true }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await expect(page).toHaveURL("/home-next");
   expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test.describe("return to the current station on a phone", () => {
+  test.use({
+    viewport: { width: 393, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("Singapore returns to the season finale with the globe visible and the schedule closed", async ({
+    page,
+  }, info) => {
+    await page.clock.setFixedTime(new Date("2026-12-13T01:20Z"));
+    await page.goto("/?station=singapore&view=station-focus");
+    const home = page.locator("main");
+    const stage = page.getByTestId("globe-stage");
+    const current = page.getByRole("button", {
+      name: "当前比赛周",
+      exact: true,
+    });
+    const webgl = info.project.name !== "mobile-chromium";
+    const pin = (id: string) =>
+      page.locator(`[data-atlas-station-label="${id}"]`);
+    await expect(home).toHaveAttribute("data-selected-event", "singapore");
+    if (webgl)
+      await expect(pin("singapore")).toHaveAttribute(
+        "data-atlas-visible",
+        "true",
+        { timeout: 30000 },
+      );
+    const original = webgl
+      ? await stage.locator("canvas").elementHandle()
+      : null;
+    await current.tap();
+    await expect(page).toHaveURL("/");
+    await expect(current).toHaveCount(0);
+    await expect(home).toHaveAttribute("data-selected-event", "abu-dhabi");
+    await expect(home).toHaveAttribute("data-view", "global");
+    await expect(home).toHaveAttribute("data-sheet", "collapsed");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "阿布扎比大奖赛",
+    );
+    await expect(
+      page.getByRole("link", { name: "打开赛事详情" }),
+    ).toHaveAttribute("href", "/races/2026/abu-dhabi-gp-2026");
+    await expect(stage).not.toHaveAttribute("inert", "");
+    if (webgl) {
+      await expect(
+        page.getByRole("button", { name: "全球", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(pin("abu-dhabi")).toHaveAttribute(
+        "data-atlas-visible",
+        "true",
+      );
+      await expect(pin("abu-dhabi")).toHaveAttribute(
+        "data-emphasis",
+        "current",
+      );
+      expect(
+        await stage
+          .locator("canvas")
+          .evaluate((node, first) => node === first, original),
+      ).toBe(true);
+    }
+    await page.getByRole("button", { name: "周末赛程", exact: true }).tap();
+    await expect(home).toHaveAttribute("data-sheet", "expanded");
+  });
 });
 
 test("desktop panel can collapse without removing the globe stage or navigation", async ({

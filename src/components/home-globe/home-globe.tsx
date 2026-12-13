@@ -158,18 +158,15 @@ export function GlobeHomepage() {
     setMode(nextMode);
     setNavigation((v) => v + 1);
   };
-  const reset = () => {
-    bodyRef.current?.scrollTo(0, 0);
+  const returnToCurrent = () => {
     saveView(null, "global");
+    setHoveredId(null);
     setSelectedId(null);
     setMode("global");
     setNavigation((v) => v + 1);
     setFocusVersion((v) => v + 1);
-  };
-  const openCurrent = () => {
-    reset();
     setPanelOpen(true);
-    if (compact) settle("expanded");
+    settle("collapsed");
   };
   const fallback = (
     <div className={styles.fallback}>
@@ -258,7 +255,7 @@ export function GlobeHomepage() {
             <button
               className={styles.reset}
               aria-label="当前比赛周"
-              onClick={openCurrent}
+              onClick={returnToCurrent}
             >
               <Icon name="reset" size={16} />
               当前站
