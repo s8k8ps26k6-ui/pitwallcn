@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { accountService } from "./auth";
-import { AccountForm } from "./account-form";
+import { AccountForm, AccountPreview } from "./account-form";
 import s from "./account.module.css";
 
 export const metadata: Metadata = {
@@ -27,10 +27,16 @@ async function currentEmail() {
 
 export default async function AccountPage() {
   const email = await currentEmail();
+  const preview =
+    email === null &&
+    process.env.VERCEL_ENV === "preview" &&
+    !process.env.ACCOUNT_ORIGIN;
   return (
     <main className={s.page}>
       <section className={s.panel} aria-label="LAPMETRY 账号">
-        {email === null ? (
+        {preview ? (
+          <AccountPreview />
+        ) : email === null ? (
           <>
             <h1>账号暂不可用</h1>
             <p>你仍可浏览赛历和比赛数据。</p>

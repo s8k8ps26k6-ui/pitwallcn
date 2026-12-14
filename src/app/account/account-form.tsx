@@ -10,10 +10,48 @@ const pendingText = {
   logout: "正在退出…",
 };
 
-export function AccountForm({ signedInEmail }: { signedInEmail: string }) {
-  const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
-  const [sent, setSent] = useState(false);
+const sampleEmail = "driver@example.test";
+const previewSteps = { send: "邮箱", verify: "验证码", logout: "已登录" };
+type Step = keyof typeof previewSteps;
+
+export function AccountPreview() {
+  const [step, setStep] = useState<Step>("send");
+  return (
+    <>
+      <aside className={s.preview} aria-label="账号界面预览">
+        <strong>界面预览</strong> · 使用示例数据，不发邮件或创建账号
+        <div role="group" aria-label="切换预览步骤">
+          {(Object.keys(previewSteps) as Step[]).map((key) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={step === key}
+              onClick={() => setStep(key)}
+            >
+              {previewSteps[key]}
+            </button>
+          ))}
+        </div>
+      </aside>
+      <AccountForm
+        key={step}
+        signedInEmail={step === "logout" ? sampleEmail : ""}
+        preview={{ step, setStep }}
+      />
+    </>
+  );
+}
+
+export function AccountForm({
+  signedInEmail,
+  preview,
+}: {
+  signedInEmail: string;
+  preview?: { step: Step; setStep: (step: Step) => void };
+}) {
+  const [email, setEmail] = useState(preview ? sampleEmail : "");
+  const [otp, setOtp] = useState(preview ? "123456" : "");
+  const [sent, setSent] = useState(preview?.step === "verify");
   const [retryAt, setRetryAt] = useState(0);
   const [remaining, setRemaining] = useState(0);
   const [error, setError] = useState("");
@@ -42,6 +80,12 @@ export function AccountForm({ signedInEmail }: { signedInEmail: string }) {
   }
 
   async function submit(kind: keyof typeof pendingText) {
+    if (preview) {
+      preview.setStep(
+        kind === "send" ? "verify" : kind === "verify" ? "logout" : "send",
+      );
+      return;
+    }
     if (pending) return;
     if (kind !== "logout" && !(kind === "send" && sent)) {
       const message = validate();
@@ -84,7 +128,9 @@ export function AccountForm({ signedInEmail }: { signedInEmail: string }) {
         void submit(action);
       }}
     >
-      <h1>{signedInEmail ? "已登录" : sent ? "验证邮箱" : "注册或登录"}</h1>
+      <h1 aria-live="polite">
+        {signedInEmail ? "已登录" : sent ? "验证邮箱" : "注册或登录"}
+      </h1>
       <p role="status">
         {signedInEmail ? (
           <>
@@ -107,13 +153,13 @@ export function AccountForm({ signedInEmail }: { signedInEmail: string }) {
             key={action}
             ref={input}
             type={sent ? "text" : "email"}
-            autoComplete={sent ? "one-time-code" : "email"}
+            autoComplete={preview ? "off" : sent ? "one-time-code" : "email"}
             inputMode={sent ? "numeric" : "email"}
             maxLength={sent ? 6 : 254}
             required
             autoCapitalize="none"
             spellCheck={false}
-            readOnly={!!pending}
+            readOnly={!!preview || !!pending}
             aria-invalid={!!error}
             aria-describedby={error ? "account-error" : undefined}
             value={sent ? otp : email}
@@ -153,6 +199,7 @@ export function AccountForm({ signedInEmail }: { signedInEmail: string }) {
             type="button"
             disabled={!!pending}
             onClick={() => {
+              if (preview) return preview.setStep("send");
               setSent(false);
               setOtp("");
               setError("");
@@ -163,7 +210,7 @@ export function AccountForm({ signedInEmail }: { signedInEmail: string }) {
           </button>
           <button
             type="button"
-            disabled={!!pending || remaining > 0}
+            disabled={!!preview || !!pending || remaining > 0}
             onClick={() => void submit("send")}
           >
             {pending === "send"

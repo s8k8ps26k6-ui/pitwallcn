@@ -99,3 +99,32 @@
     padding-top: 0;
   }
 }
+
+.page:has(.preview) {
+  padding-top: 0;
+}
+.preview {
+  margin-bottom: var(--space-lg);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+.preview strong {
+  color: var(--color-focus);
+}
+.preview div {
+  margin-top: var(--space-xs);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--color-paper-2);
+  padding: var(--space-3xs);
+  border-radius: var(--radius-card);
+}
+.preview button {
+  border-radius: var(--radius-control);
+}
+.preview button[aria-pressed="true"] {
+  color: var(--color-ink);
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-rule-2);
+}

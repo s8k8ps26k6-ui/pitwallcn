@@ -17,7 +17,7 @@ test("account is closed without configuration and browsing stays public", async 
   page,
 }) => {
   test.skip(
-    !!process.env.ACCOUNT_ORIGIN,
+    !!process.env.ACCOUNT_ORIGIN || process.env.VERCEL_ENV === "preview",
     "Requires the default unconfigured environment",
   );
   await openAccount(page);
@@ -29,6 +29,54 @@ test("account is closed without configuration and browsing stays public", async 
   await expect(page.locator("[data-home-ready=true]")).toBeVisible();
   await page.goto("/schedule");
   await expect(page.locator("[data-calendar-status]:visible")).toHaveCount(22);
+});
+
+test("Vercel preview uses only local examples without sending form data", async ({
+  page,
+}, info) => {
+  test.skip(
+    process.env.VERCEL_ENV !== "preview" || !!process.env.ACCOUNT_ORIGIN,
+  );
+  await openAccount(page);
+  const posts: string[] = [];
+  page.on("request", (req) => {
+    if (req.method() === "POST") posts.push(req.url());
+  });
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const input = page.getByRole("textbox");
+  const sample = async (state: string) => {
+    await expect(page.getByText("界面预览", { exact: true })).toBeVisible();
+    expect(
+      await page
+        .locator("html")
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBe(0);
+    await page.screenshot({ path: info.outputPath(state + ".png") });
+  };
+  await expect(input).toHaveValue("driver@example.test");
+  await expect(input).not.toBeEditable();
+  await sample("email");
+  await click("发送验证码");
+  await expect(input).toHaveValue("123456");
+  await expect(input).not.toBeEditable();
+  await sample("code");
+  await click("验证并登录");
+  await expect(page.getByRole("heading", { name: "已登录" })).toBeVisible();
+  await sample("success");
+  await click("退出登录");
+  await click("验证码");
+  await click("更换邮箱");
+  await expect(input).toHaveAccessibleName("邮箱地址");
+  await click("已登录");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "注册或登录" })).toBeVisible();
+  expect(posts).toEqual([]);
+  expect(
+    (await page.context().cookies()).filter((c) =>
+      c.name.includes("session_token"),
+    ),
+  ).toHaveLength(0);
 });
 
 test.describe("isolated PostgreSQL and SMTP", () => {
