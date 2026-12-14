@@ -114,6 +114,7 @@ test("one mobile menu and one race sheet replace the competing dock", async ({
     "积分榜",
     "车手",
     "F1 资讯",
+    "账号",
     "项目记录",
   ]);
   await page.keyboard.press("Escape");

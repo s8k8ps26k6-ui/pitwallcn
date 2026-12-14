@@ -139,6 +139,15 @@ export function SiteHeader({
             </Link>
           ))}
           <Link
+            href="/account"
+            prefetch={false}
+            aria-current={active("/account")}
+            onClick={() => setOpen(false)}
+          >
+            账号
+            <Icon name="next" size={15} />
+          </Link>
+          <Link
             className={s.archive}
             href="/project"
             onClick={() => setOpen(false)}

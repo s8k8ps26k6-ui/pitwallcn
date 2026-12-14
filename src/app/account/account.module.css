@@ -1,0 +1,101 @@
+.page {
+  padding-top: clamp(1.5rem, 9svh, 7rem);
+}
+.panel {
+  margin: auto;
+  max-width: 25rem;
+  overflow-wrap: anywhere;
+}
+.panel h1 {
+  font: var(--display-weight) clamp(2rem, 4vw, 2.6rem)/1.2 var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+.panel p {
+  color: var(--color-ink-2);
+  line-height: 1.65;
+  margin: var(--space-xs) 0 var(--space-lg);
+  text-wrap: pretty;
+}
+.panel strong {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.field {
+  display: grid;
+  gap: var(--space-2xs);
+  font-size: var(--text-sm);
+}
+.field input {
+  min-width: 0;
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--text-md);
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius-input);
+}
+.field input[inputmode="numeric"] {
+  letter-spacing: 0.25em;
+  font: 600 var(--text-lg)/1.2 var(--font-outlier);
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--color-focus);
+}
+.error {
+  margin-top: var(--space-2xs);
+  color: var(--color-focus);
+  font-size: var(--text-sm);
+}
+.panel button,
+.back {
+  min-height: max(44px, 2.75rem);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.panel button:disabled {
+  cursor: default;
+}
+.panel .primary,
+.panel .logout {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: var(--space-md);
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: var(--text-md);
+  font-weight: 650;
+}
+.panel .logout {
+  color: var(--color-ink);
+  background: var(--color-paper-3);
+}
+.options,
+.back {
+  display: flex;
+  margin-top: var(--space-2xs);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: var(--color-ink-2);
+}
+.back {
+  margin-top: var(--space-sm);
+  justify-content: center;
+}
+.options button:disabled {
+  color: var(--color-muted);
+}
+.back:hover,
+.options button:enabled:hover {
+  color: var(--color-focus);
+}
+.panel button:enabled:active {
+  opacity: 0.8;
+}
+@media (max-height: 620px) {
+  .page {
+    padding-top: 0;
+  }
+}
