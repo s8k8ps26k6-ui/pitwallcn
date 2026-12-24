@@ -150,3 +150,12 @@
     animation: none;
   }
 }
+
+@container (max-width: 355px) {
+  .tools {
+    gap: 0.35rem;
+  }
+  .tools a {
+    font-size: 0.81rem;
+  }
+}

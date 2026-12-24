@@ -64,3 +64,15 @@
 .flag[data-country="QA"] {
   background-image: url("../../../node_modules/flag-icons/flags/4x3/qa.svg");
 }
+.flag[data-country="BH"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/bh.svg");
+}
+.flag[data-country="SA"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/sa.svg");
+}
+.flag[data-country="PT"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/pt.svg");
+}
+.flag[data-country="TR"] {
+  background-image: url("../../../node_modules/flag-icons/flags/4x3/tr.svg");
+}

@@ -1,3 +1,5 @@
+import { RacePreview } from "@/components/season-calendar/preview";
+import { previewRace } from "@/lib/atlas/season-2027";
 import { Suspense } from "react";
 import { RaceData } from "@/components/race-data/race-data";
 import { DataLoading } from "@/components/race-data/data-feedback";
@@ -20,6 +22,10 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: RaceDetailPageProps) {
   const { season, eventId } = await params;
+  if (season === "2027") {
+    const preview = previewRace(eventId);
+    return { title: preview ? `${preview.name} · 2027 预告` : "赛事详情" };
+  }
   const race = season === "2026" ? getRaceByEventId(eventId) : null;
   return {
     title: race ? `${race.race.name} · ${race.season}` : "赛事详情",
@@ -31,6 +37,12 @@ export default async function RaceDetailPage({
   searchParams,
 }: RaceDetailPageProps) {
   const { season, eventId } = await params;
+  // A copied section, session or view must never opt a preview into historical data.
+  if (season === "2027") {
+    const preview = previewRace(eventId);
+    if (!preview) notFound();
+    return <RacePreview race={preview} />;
+  }
   if (season !== "2026") notFound();
   const race = getRaceByEventId(eventId);
   if (!race) notFound();

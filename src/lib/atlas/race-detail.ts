@@ -40,6 +40,10 @@ export type RaceMoment = {
 };
 
 const COUNTRY_CODES: Record<string, string> = {
+  Bahrain: "BH",
+  "Saudi Arabia": "SA",
+  Portugal: "PT",
+  Türkiye: "TR",
   Australia: "AU",
   China: "CN",
   Japan: "JP",

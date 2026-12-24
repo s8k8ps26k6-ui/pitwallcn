@@ -36,7 +36,7 @@ export const SeasonRail = memo(function SeasonRail({
     <section className={styles.season} aria-label="赛季赛历">
       <header>
         <h2>
-          赛季赛历 <small>2026</small>
+          赛季赛历 <small>2026 归档</small>
         </h2>
         <Link
           href={{ pathname: "/schedule", query: { event: selected.eventId } }}
