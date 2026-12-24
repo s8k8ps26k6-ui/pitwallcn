@@ -13,7 +13,7 @@ export default async function DriverDetailPage({
 }) {
   const { driverCode } = await params;
   const code = driverCode.toUpperCase();
-  const standings = await getDriverStandings();
+  const standings = await getDriverStandings("drivers");
   const driver = standings.drivers.find((item) => item.code === code);
 
   return (

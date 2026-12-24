@@ -35,8 +35,13 @@ export function SiteHeader({
     path.match(/^\/races\/2026\/([a-z-]+-gp-2026)/)?.[1] ??
     query?.get("event") ??
     undefined;
+  const preview = path.startsWith("/races/2027/") ||
+    query?.get("season") === "2027" || scope?.endsWith("-gp-2027");
   const sessions = query?.getAll("session");
   function linkTo(pathname: string) {
+    if (preview && pathname === "/schedule")
+      return { pathname, query: { season: "2027" } };
+    if (preview && pathname === "/results") return "/results" as const;
     if (pathname === "/results")
       return raceDataHref(scope, "results", sessions);
     return pathname === "/schedule" && scope
@@ -92,16 +97,19 @@ export function SiteHeader({
               href={linkTo(href)}
               aria-current={active(href)}
             >
-              {name}
+              {preview && href === "/results" ? "2026 成绩" : name}
             </Link>
           ))}
         </div>
         <div className={s.tools}>
+          {path === "/" && (
+            <Link href="/schedule?season=2027" prefetch={false}>2027 预览</Link>
+          )}
           <Link
             className={s.shortcut}
             href={
               path === "/schedule"
-                ? { pathname: "/", query: { station: scope } }
+                ? { pathname: "/", query: { station: preview ? undefined : scope } }
                 : linkTo("/schedule")
             }
           >
@@ -134,7 +142,7 @@ export function SiteHeader({
               href={linkTo(href)}
               aria-current={active(href)}
             >
-              {name}
+              {preview && href === "/results" ? "2026 成绩" : name}
               <Icon name="next" size={15} />
             </Link>
           ))}

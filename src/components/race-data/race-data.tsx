@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { previewRace } from "@/lib/atlas/season-2027";
 import { redirect } from "next/navigation";
 import { getRaceByEventId } from "@/lib/atlas/race-detail";
 import { resolveSession, type SessionQuery } from "@/lib/session-selection";
@@ -74,6 +75,9 @@ export function StandaloneData({
   view,
   recap,
 }: Props & { recap?: boolean }) {
+  const preview = typeof query.event === "string" && previewRace(query.event);
+  if (preview) redirect(`/races/2027/${preview.eventId}`);
+  if (query.season === "2027") redirect("/schedule?season=2027");
   const event =
     typeof query.event === "string" && getRaceByEventId(query.event);
   if (event) {
