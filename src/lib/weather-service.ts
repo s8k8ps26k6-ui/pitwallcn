@@ -1,4 +1,5 @@
 import { fetchOpenF1 } from "@/lib/openf1-client";
+import { readRainfall, summarizeRainfall } from "./rainfall";
 
 type OpenF1Weather = {
   air_temperature?: number | null;
@@ -23,8 +24,8 @@ export type WeatherPoint = {
   humidity: string;
   humidityValue: number | null;
   pressure: string;
-  rainfall: boolean;
-  rainLabel: "有雨" | "无雨";
+  rainfall: boolean | null;
+  rainLabel: "有雨" | "无雨" | "暂无降雨数据";
   windDirection: string;
   windDirectionValue: number | null;
   windSpeed: string;
@@ -38,7 +39,7 @@ export type WeatherSummary = {
   maxTrackTemperature: string;
   minTrackTemperature: string;
   maxWindSpeed: string;
-  rainySamples: number;
+  rain: ReturnType<typeof summarizeRainfall>;
 };
 
 function formatTime(date?: string) {
@@ -77,12 +78,6 @@ function formatWindDirection(value?: number | null) {
   return `${directions[index]} ${Math.round(value)}°`;
 }
 
-function isRainfall(value?: number | boolean | null) {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "number") return value > 0;
-  return false;
-}
-
 function average(values: number[]) {
   if (!values.length) return null;
   return values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -94,7 +89,7 @@ function normalizeWeather(rows: OpenF1Weather[]) {
     .sort((a, b) => new Date(a.date ?? 0).getTime() - new Date(b.date ?? 0).getTime())
     .slice(-240)
     .map((row) => {
-      const rainfall = isRainfall(row.rainfall);
+      const rainfall = readRainfall(row.rainfall);
 
       return {
         date: row.date ?? "",
@@ -107,7 +102,7 @@ function normalizeWeather(rows: OpenF1Weather[]) {
         humidityValue: row.humidity ?? null,
         pressure: formatPressure(row.pressure),
         rainfall,
-        rainLabel: rainfall ? "有雨" : "无雨",
+        rainLabel: rainfall === null ? "暂无降雨数据" : rainfall ? "有雨" : "无雨",
         windDirection: formatWindDirection(row.wind_direction),
         windDirectionValue: row.wind_direction ?? null,
         windSpeed: formatNumber(row.wind_speed, " m/s"),
@@ -136,7 +131,7 @@ function buildWeatherSummary(points: WeatherPoint[]): WeatherSummary {
     maxTrackTemperature: formatNumber(maxTrack, "°C"),
     minTrackTemperature: formatNumber(minTrack, "°C"),
     maxWindSpeed: formatNumber(maxWind, " m/s"),
-    rainySamples: points.filter((point) => point.rainfall).length
+    rain: summarizeRainfall(points)
   };
 }
 
