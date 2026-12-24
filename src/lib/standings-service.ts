@@ -79,15 +79,20 @@ function numberOrZero(value: string) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export async function getDriverStandings(): Promise<DriverStandingsResult> {
+export async function getDriverStandings(
+  scope: "drivers" | "all" = "all",
+): Promise<DriverStandingsResult> {
   try {
     const [driverPayload, constructorPayload] = await Promise.all([
       fetchStandings("driverstandings"),
-      fetchStandings("constructorstandings")
+      // The driver feed already includes each driver's team.
+      scope === "all" ? fetchStandings("constructorstandings") : undefined,
     ]);
     const driverRows = driverPayload.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings ?? [];
-    const constructorRows = constructorPayload.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? [];
-    if (!driverRows.length || !constructorRows.length) throw new Error("Current standings are empty");
+    const constructorRows = constructorPayload?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? [];
+    if (!driverRows.length || (scope === "all" && !constructorRows.length)) {
+      throw new Error("Current standings are empty");
+    }
 
     const updatedAt = new Date().toISOString();
     const drivers = driverRows.map((row) => {
