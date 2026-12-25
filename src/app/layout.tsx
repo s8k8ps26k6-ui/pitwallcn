@@ -3,8 +3,7 @@ import "@fontsource-variable/archivo/standard.css";
 import "@fontsource-variable/noto-sans-sc/wght.css";
 import "./globals.css";
 import { SiteShell } from "@/components/site-shell";
-
-const siteUrl = "https://pitwallcn.vercel.app";
+import { pageUrls, siteUrl } from "@/lib/site-url";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -36,17 +35,7 @@ export const metadata: Metadata = {
   creator: "LAPMETRY",
   publisher: "LAPMETRY",
   applicationName: "LAPMETRY",
-  alternates: {
-    canonical: siteUrl,
-  },
-  openGraph: {
-    title: "LAPMETRY | 中文 F1 数据指挥台",
-    description: "LAPMETRY — F1 Race Data Command Center。",
-    url: siteUrl,
-    siteName: "LAPMETRY",
-    locale: "zh_CN",
-    type: "website",
-  },
+  ...pageUrls(),
   twitter: {
     card: "summary",
     title: "LAPMETRY | 中文 F1 数据指挥台",

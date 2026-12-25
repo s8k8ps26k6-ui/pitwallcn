@@ -49,6 +49,8 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  // Keep canonical and og:url in the initial head. Metadata uses local data only.
+  htmlLimitedBots: /.*/,
   typedRoutes: true,
   productionBrowserSourceMaps: false,
   poweredByHeader: false,

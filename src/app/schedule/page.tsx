@@ -1,3 +1,4 @@
+import { pageUrls } from "@/lib/site-url";
 import { CalendarPreview, SeasonLinks } from "@/components/season-calendar/preview";
 import { SeasonCalendar } from "@/components/season-calendar/season-calendar";
 import { getCurrentSeasonRace, getSeasonRaces } from "@/lib/atlas/race-detail";
@@ -14,6 +15,7 @@ function previewRequested({ season, event }: Query) {
 export async function generateMetadata(props: Props) {
   const preview = previewRequested(await props.searchParams);
   return {
+    ...pageUrls(preview ? "/schedule?season=2027" : "/schedule"),
     title: preview ? "2027 赛季赛历预览" : "2026 赛季赛历归档",
     description: preview
       ? "2027 F1 赛历、冲刺周末及各赛段的当地和北京时间。"
