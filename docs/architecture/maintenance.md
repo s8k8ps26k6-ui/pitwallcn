@@ -1,5 +1,14 @@
 # LAPMETRY 维护指南
 
+## 2027 赛历预览与 2026 归档
+
+首页的「2027 预览」进入 `/schedule?season=2027`，`&format=sprint` 只列冲刺周末。`/schedule`、`/schedule?season=2026`、旧地球选站、收藏和带 `session` 的 2026 数据链接保留原有行为。预览不扩展地球赛道注册表。
+
+- 2026-12-24 核对 [FIA 公告](https://www.fia.com/news/2027-fia-formula-one-world-championship-calendar-announced)、[F1 赛历及认证条件](https://corp.formula1.com/2027-calendar-announced-with-10-sprint-events/) 和 [F1 现行赛历](https://www.formula1.com/en/racing/2027)。24 站含 10 个冲刺周末，季前测试不计轮次。伊斯坦布尔仍标注须通过 FIA 赛道认证。
+- 在 `src/lib/atlas/season-2027.ts` 按 [FIA 当地时刻表](https://www.fia.com/events/fia-formula-one-world-championship/season-2027/2027-fia-formula-1-start-times) 录入首日、赛制及五个赛段，以 [F1 公布的开赛时间](https://www.formula1.com/en/latest/article/official-grand-prix-start-times-for-2027-f1-season-confirmed.1rQfmyNMmlfKoSXqRXuP6G) 交叉核对。每个赛段按所在日的赛道时区换算，北京时间可能跨日。更新时复核墨尔本夏令时、拉斯维加斯周四至周六及跨月周末。月份导航以当地正赛日归类。
+- `/races/2027/<eventId>` 只展示计划时间。即使附带旧赛段参数也不加载成绩、预测、天气或其他 OpenF1 数据。未来接入时逐站核实当年的 `meeting_key`、`circuit_key` 和 `session_key`，再单独开放对应数据入口。预览数据不可由 2026 赛站推导。
+- 执行 `npm run test:unit`，构建后用 `PLAYWRIGHT_PRODUCTION=1 npm run test:e2e -- tests/e2e/calendar-preview.spec.ts tests/e2e/season-selection.spec.ts tests/e2e/race-data.spec.ts tests/e2e/event-identity.spec.ts` 核对新旧入口。
+
 ## 赛事标识
 
 2026 年的 22 个周末在 `src/lib/atlas/season-2026.ts` 定义。按赛道当地日历日确定周末，包含当地结束日。比赛周状态并不证明比赛正在进行。赛程由 `events-2026.ts` 读取 `race-calendar.ts`。未确认的开赛时间不参与赛段倒计时。

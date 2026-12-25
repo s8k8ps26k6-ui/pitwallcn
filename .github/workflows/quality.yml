@@ -41,3 +41,11 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Metadata, calendar and weather regressions (desktop and mobile)
+        env:
+          PLAYWRIGHT_PRODUCTION: "1"
+          OPENF1_BASE_URL: http://127.0.0.1:3197
+        run: |
+          npm run test:e2e:install -- --only-shell
+          npm run test:e2e -- tests/e2e/metadata.spec.ts tests/e2e/calendar-preview.spec.ts tests/e2e/weather.spec.ts

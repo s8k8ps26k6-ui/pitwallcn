@@ -5,7 +5,7 @@ import { getDriverStandings } from "@/lib/standings-service";
 export const dynamic = "force-dynamic";
 
 export default async function DriversPage() {
-  const standings = await getDriverStandings();
+  const standings = await getDriverStandings("drivers");
 
   return (
     <main className={styles.page}>

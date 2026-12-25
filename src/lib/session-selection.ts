@@ -11,6 +11,7 @@ import { translateSessionName } from "./f1-labels";
 import { sessionOptions, type MeetingOption } from "./session-options";
 
 export type SessionQuery = {
+  season?: string | string[];
   event?: string | string[];
   session?: string | string[];
 };

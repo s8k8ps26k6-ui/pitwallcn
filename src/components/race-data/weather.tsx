@@ -13,7 +13,7 @@ export async function WeatherReadings({ sessionKey }: { sessionKey: number }) {
         label="天气采样"
       />
     );
-  const latest = weather.summary.latest;
+  const { latest, rain } = weather.summary;
   const recent = weather.points.slice(-72).reverse();
   const trend = weather.points.slice(-18);
   const mobileRows = recent.slice(0, trend.length);
@@ -55,7 +55,13 @@ export async function WeatherReadings({ sessionKey }: { sessionKey: number }) {
           <p className={view.instrumentLabel}>降雨 / 气压</p>
           <p className={view.factValue}>{latest?.rainLabel ?? "—"}</p>
           <p className={view.instrumentSub}>
-            {latest?.pressure ?? "—"} · 雨量样本 {weather.summary.rainySamples}
+            {latest?.pressure ?? "—"}
+            {rain && (
+              <>
+                <br />
+                有雨 {rain.rainy} 次 / 已测 {rain.observed} 次
+              </>
+            )}
           </p>
         </article>
       </section>
